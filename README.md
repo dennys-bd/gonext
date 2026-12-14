@@ -240,7 +240,7 @@ flowchart TD
     Agent --> Verification["2. Fast Deterministic Loop<br/>(make check, Bruno make smoke)"]
     Agent --> Guardrails["3. Agent Context & Toolchains<br/>(AGENTS.md / per-domain knowledge / mise)"]
     Agent --> Specs["4. Spec-Driven Workflow<br/>(spec & plan skills routed through generators)"]
-    Agent --> Generators["5. Deterministic Generators<br/>(gonext generate resource / page / migration)"]
+    Agent --> Generators["5. Deterministic Generators<br/>(gonext resource create / resource edit / generate page / generate migration)"]
     Agent --> Compiler["6. Compiler as Guardrail<br/>(LLM mistakes become compile errors)"]
     Agent --> Review["7. Review Where It Matters<br/>(provenance, review index, risk zones)"]
 ```
@@ -266,8 +266,10 @@ flowchart TD
 * **`docs/bruno/`**: Executable API collection that doubles as executable documentation and smoke testing.
 
 ### 5. Deterministic Generators (The Agent's First Move)
-* **Full slices, not snippets**: `gonext generate resource` produces model, migration, repository, service, handler, contract entry and the tests for each; `gonext generate page` produces the Next.js route, its action and its tests against the contract. The output is the agent's correct first draft, shrinking the space in which it can go wrong.
+* **Full slices, not snippets**: `gonext resource create` produces model, migration, repository, service, handler, contract entry and the tests for each; `gonext generate page` produces the Next.js route, its action and its tests against the contract. The output is the agent's correct first draft, shrinking the space in which it can go wrong.
 * **Tests as part of the contract**: Every generator emits runnable tests alongside the code, so the agent's loop is generate → run → fix, without a human writing tests afterwards.
+
+`gonext resource edit <domain> <name>` changes that resource afterwards: `--add`, `--remove`, `--rename` and `--retype` edit its fields through every layer, its tests and its `.bru` requests; `--index`, `--unique`, `--check`, `--references`, `--drop-index` and `--drop-constraint` change its table. Each run writes one migration; a first `--unique` also maps duplicate writes to 409. Production code it cannot recognise stops the run before anything is written, with the edits to make by hand.
 
 ### 6. Compiler as Guardrail
 * Go already turns a hallucinated method name into a compile error. The framework's public surface (`httpx`, the published ports, generator output) is designed one step further: operation ids typed from the OpenAPI contract instead of bare strings, distinct types where two parameters of the same type sit side by side, exhaustive interfaces instead of manual registration — so the mistakes an LLM is likely to make are caught by `go build`, not at runtime.

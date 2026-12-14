@@ -1,0 +1,27 @@
+meta {
+  name: Create Product (Conflict)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{exampleSessionCookie}}
+}
+
+body:json {
+  {
+    "name": "demo",
+    "price": 42,
+    "sku": "demo"
+  }
+}
+
+assert {
+  res.status: eq 409
+}

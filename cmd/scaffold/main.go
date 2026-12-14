@@ -19,6 +19,8 @@ func main() {
 		os.Exit(runAdd(os.Args[2:]))
 	case "generate":
 		os.Exit(runGenerate(os.Args[2:]))
+	case "resource":
+		os.Exit(runResource(os.Args[2:]))
 	case "migrate":
 		os.Exit(runMigrate(os.Args[2:]))
 	case "dev":
@@ -41,7 +43,8 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "       gonext generate [--check]")
 	fmt.Fprintln(os.Stderr, "       gonext generate migration <domain> <name>")
 	fmt.Fprintln(os.Stderr, "       gonext generate page <route> <operationId>")
-	fmt.Fprintln(os.Stderr, "       gonext generate resource <domain> <name> [<field>:<type>...] [--ops <list>] [--auth all|mutations|public] [--plural <word>]")
+	fmt.Fprintln(os.Stderr, "       gonext resource create <domain> <name> [<field>:<type>...] [--ops <list>] [--auth all|mutations|public] [--plural <word>]")
+	fmt.Fprintln(os.Stderr, "       gonext resource edit <domain> <name> [--add|--remove|--rename|--retype|--using|--index|--unique|--check|--references|--drop-index|--drop-constraint <value>]...")
 	fmt.Fprintln(os.Stderr, "       gonext migrate [<domain>/<version>] [--yes]")
 	fmt.Fprintln(os.Stderr, "       gonext dev")
 	fmt.Fprintln(os.Stderr, "       gonext openapi [--check]")
