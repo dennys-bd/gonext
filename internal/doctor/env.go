@@ -4,15 +4,19 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/dennys-bd/gonext/internal/project"
+	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -127,7 +131,11 @@ func readToolPins(path string) (map[string]string, error) {
 
 const dbPingTimeout = 3 * time.Second
 
-func checkDatabase(ctx context.Context, _ string) error {
+func checkDatabase(ctx context.Context, root string) error {
+	cfg, err := project.Load(root)
+	if err != nil {
+		return err
+	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("DATABASE_URL is not set")
@@ -135,6 +143,16 @@ func checkDatabase(ctx context.Context, _ string) error {
 	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
 	defer cancel()
 
+	switch cfg.Database {
+	case "mysql":
+		return pingMySQL(ctx, dsn)
+	case "sqlite":
+		return checkSQLiteFile(dsn)
+	}
+	return pingPostgres(ctx, dsn)
+}
+
+func pingPostgres(ctx context.Context, dsn string) error {
 	conn, err := pgx.Connect(ctx, dsn)
 	var parseErr *pgconn.ParseConfigError
 	if errors.As(err, &parseErr) {
@@ -149,4 +167,57 @@ func checkDatabase(ctx context.Context, _ string) error {
 		return fmt.Errorf("pinging DATABASE_URL: %w", err)
 	}
 	return nil
+}
+
+func pingMySQL(ctx context.Context, dsn string) error {
+	cfg, err := mysqlConfig(dsn)
+	if err != nil {
+		return errors.New("DATABASE_URL is not a valid connection string")
+	}
+	connector, err := mysql.NewConnector(cfg)
+	if err != nil {
+		return errors.New("DATABASE_URL is not a valid connection string")
+	}
+	db := sql.OpenDB(connector)
+	defer db.Close()
+	if err := db.PingContext(ctx); err != nil {
+		return fmt.Errorf("pinging DATABASE_URL: %w", err)
+	}
+	return nil
+}
+
+// mysqlConfig mirrors the generated project's connect_mysql.go: a mysql://
+// URL or the driver's native DSN.
+func mysqlConfig(dsn string) (*mysql.Config, error) {
+	native := dsn
+	if strings.HasPrefix(dsn, "mysql://") {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			return nil, err
+		}
+		native = u.User.String() + "@tcp(" + u.Host + ")" + u.Path
+		if u.RawQuery != "" {
+			native += "?" + u.RawQuery
+		}
+	}
+	return mysql.ParseDSN(native)
+}
+
+// checkSQLiteFile checks only that the database file's directory exists and
+// is writable, which keeps the SQLite driver out of the CLI.
+func checkSQLiteFile(dsn string) error {
+	path, _, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
+	if path == "" || path == ":memory:" {
+		return errors.New("DATABASE_URL names no SQLite file")
+	}
+	dir := filepath.Dir(path)
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return fmt.Errorf("SQLite directory %s does not exist", dir)
+	}
+	probe, err := os.CreateTemp(dir, ".gonext-doctor-*")
+	if err != nil {
+		return fmt.Errorf("SQLite directory %s is not writable", dir)
+	}
+	probe.Close()
+	return os.Remove(probe.Name())
 }
