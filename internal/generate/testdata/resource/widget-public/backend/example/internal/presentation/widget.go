@@ -14,7 +14,7 @@ import (
 
 // widgetBody is the request body shared by create and update.
 type widgetBody struct {
-	Name   string    `json:"name" minLength:"1"`
+	Name   string    `json:"name" minLength:"1" maxLength:"255"`
 	Count  int       `json:"count"`
 	Total  int64     `json:"total" format:"int64"`
 	Ratio  float64   `json:"ratio"`

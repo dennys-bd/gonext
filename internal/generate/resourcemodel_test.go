@@ -70,7 +70,7 @@ func TestFieldTypes(t *testing.T) {
 		token string
 		want  fieldType
 	}{
-		{"string", fieldType{Token: "string", Go: "string", Op: "String", HumaTags: `minLength:"1"`, GoSample: `"demo"`, GoUpdated: `"demo-updated"`, BruSample: `"demo"`, BruUpdated: `"demo-updated"`}},
+		{"string", fieldType{Token: "string", Go: "string", Op: "String", HumaTags: `minLength:"1" maxLength:"255"`, GoSample: `"demo"`, GoUpdated: `"demo-updated"`, BruSample: `"demo"`, BruUpdated: `"demo-updated"`}},
 		{"int", fieldType{Token: "int", Go: "int", Op: "Int", GoSample: "42", GoUpdated: "43", BruSample: "42", BruUpdated: "43"}},
 		{"int64", fieldType{Token: "int64", Go: "int64", Op: "BigInt", JSONFormat: "int64", GoSample: "int64(42)", GoUpdated: "int64(43)", BruSample: "42", BruUpdated: "43"}},
 		{"float", fieldType{Token: "float", Go: "float64", Op: "Float", GoSample: "9.5", GoUpdated: "10.5", BruSample: "9.5", BruUpdated: "10.5"}},

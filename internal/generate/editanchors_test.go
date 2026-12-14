@@ -66,7 +66,7 @@ func TestAnchors_Add(t *testing.T) {
 	assertContains(t, files, relEntity, "Sku       string\n\tCreatedAt time.Time")
 	assertContains(t, files, relRepo, "Sku       string    `bun:\"sku\"`", "Sku:       product.Sku,", "Sku:       row.Sku,", `Column("title", "price", "sku", "updated_at")`)
 	assertContains(t, files, relSvc, "Sku:       sku,")
-	assertContains(t, files, relPres, "Sku   string `json:\"sku\" minLength:\"1\"`", "Sku       string    `json:\"sku\"`", "Sku:       product.Sku,")
+	assertContains(t, files, relPres, "Sku   string `json:\"sku\" minLength:\"1\" maxLength:\"255\"`", "Sku       string    `json:\"sku\"`", "Sku:       product.Sku,")
 	assertContains(t, files, relMemT, `Sku:       "demo",`, `Sku:       "demo-updated",`)
 }
 

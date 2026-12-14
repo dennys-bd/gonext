@@ -31,7 +31,7 @@ type fieldType struct {
 }
 
 var fieldTypes = map[string]fieldType{
-	"string": {Token: "string", Go: "string", Op: "String", HumaTags: `minLength:"1"`,
+	"string": {Token: "string", Go: "string", Op: "String", HumaTags: `minLength:"1" maxLength:"255"`,
 		GoSample: `"demo"`, GoUpdated: `"demo-updated"`, BruSample: `"demo"`, BruUpdated: `"demo-updated"`},
 	"int": {Token: "int", Go: "int", Op: "Int",
 		GoSample: "42", GoUpdated: "43", BruSample: "42", BruUpdated: "43"},

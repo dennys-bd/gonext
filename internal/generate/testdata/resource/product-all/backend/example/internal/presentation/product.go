@@ -15,7 +15,7 @@ import (
 
 // productBody is the request body shared by create and update.
 type productBody struct {
-	Title string `json:"title" minLength:"1"`
+	Title string `json:"title" minLength:"1" maxLength:"255"`
 	Price int    `json:"price"`
 }
 
