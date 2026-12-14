@@ -260,8 +260,8 @@ flowchart TD
 * **Per-Domain Knowledge Bundles**: Each domain ships a compact, self-contained manual in [Open Knowledge Format](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing) — what it owns, its layer rules, its public surface, the contract operations it implements, the generator to use, how to test it, and the invariants the code alone does not reveal. Emitted by the generators, validated like `AGENTS.md`, complementary to the Graphify AST graph (Pack H): the graph derives structure, the bundle records intent.
 
 ### 4. Spec-Driven Workflow (`docs/`)
-* **`docs/superpowers/specs/`**: Architectural designs created and human-approved before writing code.
-* **`docs/superpowers/plans/`**: Granular, test-driven task checklists with strict verification criteria.
+* **`docs/gonext/specs/`**: Architectural designs created and human-approved before writing code.
+* **`docs/gonext/plans/`**: Granular, test-driven task checklists with strict verification criteria.
 * **Spec & Plan Skills**: The generated project ships the spec → plan flow itself, tool-neutral, and the plan names which `gonext generate ...` commands produce the skeleton — hand-written code is only what comes after.
 * **`docs/bruno/`**: Executable API collection that doubles as executable documentation and smoke testing.
 

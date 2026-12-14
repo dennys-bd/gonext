@@ -118,7 +118,7 @@ naturally winds down), summarize: list every issue created this session
 
 ## Explicitly Out of Scope
 
-- No spec file, no `docs/superpowers/specs/` entry — that only happens via
+- No spec file, no `docs/gonext/specs/` entry — that only happens via
   `/gonext-flow` Stage 1 once an idea is picked up for real work.
 - No plan, no branch, no code. This command never leaves the conversation.
 - No priority ranking beyond the best-effort label inference above —
