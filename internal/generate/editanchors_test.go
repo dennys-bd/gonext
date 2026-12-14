@@ -108,8 +108,8 @@ func TestAnchors_ProductionMisses(t *testing.T) {
 	}{
 		{
 			name: "second row literal in a mapping", rel: relRepo,
-			old: "func toProductRow(product domain.Product) productRow {\n\treturn productRow{",
-			new: "func toProductRow(product domain.Product) productRow {\n\t_ = productRow{Title: product.Title}\n\treturn productRow{",
+			old:     "func toProductRow(product domain.Product) productRow {\n\treturn productRow{",
+			new:     "func toProductRow(product domain.Product) productRow {\n\t_ = productRow{Title: product.Title}\n\treturn productRow{",
 			wantErr: "cannot edit " + relRepo + ": two productRow literals in toProductRow",
 		},
 		{
