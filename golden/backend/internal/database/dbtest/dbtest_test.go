@@ -27,7 +27,7 @@ func setupScratchTable(t *testing.T) {
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS dbtest_scratch (id int PRIMARY KEY)`); err != nil {
 		t.Fatalf("creating scratch table: %v", err)
 	}
-	if _, err := db.ExecContext(ctx, `TRUNCATE dbtest_scratch`); err != nil {
+	if _, err := db.ExecContext(ctx, `DELETE FROM dbtest_scratch`); err != nil {
 		t.Fatalf("truncating scratch table: %v", err)
 	}
 	t.Cleanup(func() {

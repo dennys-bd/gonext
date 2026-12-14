@@ -25,7 +25,7 @@ func TestBunTransactor_RunInTx(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = db.ExecContext(context.Background(), `DROP TABLE IF EXISTS transactor_scratch`)
 	})
-	if _, err := db.ExecContext(ctx, `TRUNCATE transactor_scratch`); err != nil {
+	if _, err := db.ExecContext(ctx, `DELETE FROM transactor_scratch`); err != nil {
 		t.Fatalf("truncating scratch table: %v", err)
 	}
 

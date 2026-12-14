@@ -17,7 +17,12 @@ import (
 // Dialect returns the Bun dialect for this project's database, SQLite.
 func Dialect() schema.Dialect { return sqlitedialect.New() }
 
+// newConnector refuses anything but a file: URL, which the driver would
+// otherwise open as a new database file named after the string.
 func newConnector(_ context.Context, dsn string) (driver.Connector, error) {
+	if !strings.HasPrefix(dsn, "file:") {
+		return nil, errors.New("sqlite DATABASE_URL must be a file: URL")
+	}
 	return dsnConnector{dsn: dsn, driver: &sqlite.Driver{}}, nil
 }
 
