@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -83,6 +84,16 @@ func runInit(args []string) int {
 		fmt.Fprintln(os.Stderr, "error: go mod tidy failed:", err)
 		return 1
 	}
+	if err := pinBun(ctx, dest); err != nil {
+		fmt.Fprintln(os.Stderr, "error: pinning Bun to gonext's version failed:", err)
+		return 1
+	}
+	// The committed wire_gen.go files sort their imports for the golden-app
+	// slug; regenerating them makes them exact for this project's slug.
+	if err := xexec.Run(ctx, dest, "go", "tool", "wire", "gen", "./backend/..."); err != nil {
+		fmt.Fprintln(os.Stderr, "error: go tool wire gen failed:", err)
+		return 1
+	}
 
 	frontendDir := filepath.Join(dest, "frontend")
 	if err := xexec.Run(ctx, frontendDir, "pnpm", "install"); err != nil {
@@ -157,6 +168,23 @@ func copyLocalConfig(dest string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dest, localConfig), data, 0o600)
+}
+
+// pinBun pulls Bun back to gonext's version: go mod tidy resolves pgdialect,
+// which gonext does not require, at its latest release, bumping Bun with it.
+func pinBun(ctx context.Context, dest string) error {
+	cmd := exec.CommandContext(ctx, "go", "mod", "graph")
+	cmd.Dir = dest
+	cmd.Stderr = os.Stderr
+	graph, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("go mod graph: %w", err)
+	}
+	pins, err := scaffold.BunPins(string(graph))
+	if err != nil {
+		return err
+	}
+	return xexec.Run(ctx, dest, "go", append([]string{"get"}, pins...)...)
 }
 
 // pinGonextModule ties the project to the gonext this CLI was built from

@@ -1,3 +1,4 @@
+// Package migrations holds the users domain's database migrations.
 package migrations
 
 import (
