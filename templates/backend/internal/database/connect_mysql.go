@@ -49,7 +49,8 @@ func parseMySQLDSN(dsn string) (*mysql.Config, error) {
 	}
 	u, err := url.Parse(dsn)
 	if err != nil {
-		return nil, err
+		// url.Error quotes the whole URL, password included.
+		return nil, errors.New("not a valid mysql:// URL")
 	}
 	native := "tcp(" + u.Host + ")" + u.Path
 	if u.RawQuery != "" {

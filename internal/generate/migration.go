@@ -149,5 +149,11 @@ func MigrationOps(root, domain, name string) (string, error) {
 // WriteMigration writes body as the domain's next numbered migration named
 // name and returns its root-relative slash path; it never truncates a file.
 func WriteMigration(root, domain, name, body string) (string, error) {
+	if err := checkDomain(root, domain); err != nil {
+		return "", err
+	}
+	if !migrationNameRE.MatchString(name) {
+		return "", fmt.Errorf("invalid migration name %q: use snake_case", name)
+	}
 	return writeMigration(root, domain, name, body)
 }

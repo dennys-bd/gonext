@@ -142,3 +142,16 @@ func TestMigrationOps_WritesOperationsSkeleton(t *testing.T) {
 		t.Errorf("%s does not register Operations:\n%s", rel, data)
 	}
 }
+
+func TestWriteMigration_RejectsPathsOutsideBackend(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "backend", "example"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteMigration(root, "../../elsewhere", "auto_x", "package migrations\n"); err == nil {
+		t.Error("domain outside backend/: want an error")
+	}
+	if _, err := WriteMigration(root, "example", "../x", "package migrations\n"); err == nil {
+		t.Error("name with a path: want an error")
+	}
+}

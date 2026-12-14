@@ -2,6 +2,7 @@ package database
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
@@ -36,6 +37,9 @@ func TestMySQLConfig(t *testing.T) {
 	cfg, err := mysqlConfig("mysql://app:p%40ss%25w@localhost:3306/app")
 	if err != nil || cfg.Passwd != "p@ss%w" {
 		t.Errorf("percent-encoded password: got %q, %v; want p@ss%%w", cfg.Passwd, err)
+	}
+	if _, err := mysqlConfig("mysql://app:p%zzss@localhost:3306/app"); err == nil || strings.Contains(err.Error(), "p%zzss") {
+		t.Errorf("malformed URL: got %v; want an error without the password", err)
 	}
 	if got, err := Name("mysql://app:app@localhost:3306/app_test"); err != nil || got != "app_test" {
 		t.Errorf("Name = %q, %v; want app_test", got, err)

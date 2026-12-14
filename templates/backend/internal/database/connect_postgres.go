@@ -58,7 +58,8 @@ func IsUniqueViolation(err error) bool {
 func Name(dsn string) (string, error) {
 	u, err := url.Parse(dsn)
 	if err != nil {
-		return "", fmt.Errorf("parsing database url: %w", err)
+		// url.Error quotes the whole URL, password included.
+		return "", errors.New("parsing database url: not a valid URL")
 	}
 	name := strings.TrimPrefix(u.Path, "/")
 	if name == "" {
