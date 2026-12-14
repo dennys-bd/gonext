@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/dennys-bd/gonext/core/httpx"
 
 	"golden-app/backend/example/domain"
 	"golden-app/backend/example/internal/application"
-	"golden-app/backend/internal/presentation/httpx"
 )
 
 // widgetBody is the request body shared by create and update.

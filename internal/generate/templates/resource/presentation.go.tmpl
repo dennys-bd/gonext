@@ -13,10 +13,10 @@ import (
 {{end}}
 	"github.com/danielgtaylor/huma/v2"
 {{if .AnySecured}}	"github.com/dennys-bd/gonext/auth"
-{{end}}
+{{end}}	"github.com/dennys-bd/gonext/core/httpx"
+
 	"{{.Module}}/backend/{{.Domain}}/domain"
 	"{{.Module}}/backend/{{.Domain}}/internal/application"
-	"{{.Module}}/backend/internal/presentation/httpx"
 )
 {{if $body}}
 // {{.Camel}}Body is the request body shared by create and update.

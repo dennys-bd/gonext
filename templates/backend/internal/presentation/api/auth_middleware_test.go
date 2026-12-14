@@ -14,10 +14,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/httpx"
 	"github.com/labstack/echo/v4"
 
 	"[PROJECT-NAME]/backend/internal/presentation/api"
-	"[PROJECT-NAME]/backend/internal/presentation/httpx"
 )
 
 // errBackendDown stands in for an infrastructure failure, not a bad credential.

@@ -7,10 +7,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/httpx"
 
 	"golden-app/backend/example/domain"
 	"golden-app/backend/example/internal/application"
-	"golden-app/backend/internal/presentation/httpx"
 )
 
 // tagBody is the request body shared by create and update.

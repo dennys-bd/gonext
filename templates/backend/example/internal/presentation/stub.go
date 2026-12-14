@@ -9,10 +9,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/httpx"
 
 	"[PROJECT-NAME]/backend/example/domain"
 	"[PROJECT-NAME]/backend/example/internal/application"
-	"[PROJECT-NAME]/backend/internal/presentation/httpx"
 )
 
 type createStubInput struct {
