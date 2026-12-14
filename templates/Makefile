@@ -2,7 +2,7 @@
 # the [env] from mise.toml apply even where mise's shell hook never fires: an
 # agent's shell, a git hook run by an IDE, CI. Docker is a host prerequisite,
 # not a mise tool, so `docker compose` runs bare. See AGENTS.md "Toolchains".
-.PHONY: run build test vet tidy migrate openapi openapi-check smoke lint vulncheck db-up db-down frontend-dev frontend-build frontend-test frontend-lint frontend-typecheck frontend-audit secrets-scan hooks-install
+.PHONY: run build test vet tidy migrate openapi openapi-check smoke lint vulncheck db-up db-down frontend-dev frontend-build frontend-test frontend-lint frontend-typecheck frontend-audit secrets-scan hooks-install doctor
 
 run: ## Run the backend server, rebuilding and restarting on change
 	mise exec -- gonext dev
@@ -80,3 +80,6 @@ frontend-audit: ## Audit frontend production dependencies for vulnerabilities
 
 hooks-install: ## Install the lefthook git hooks for this repo
 	mise exec -- lefthook install
+
+doctor: ## Check that this project's setup still matches its guardrails
+	mise exec -- gonext doctor

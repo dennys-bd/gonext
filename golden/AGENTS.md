@@ -14,6 +14,8 @@ Local runtime configuration is mise's `[env]`, in three layers that merge per ke
 
 Run tools through `mise exec --`, as the `Makefile`, `lefthook.yml` and CI already do — including `gonext` itself (`mise exec -- gonext dev`), so its child processes inherit the pinned `PATH`. A non-interactive shell (yours included) never runs mise's prompt hook, so a bare `go` or `pnpm` may be the system one and the `[env]` variables are not set. The `gonext` CLI never invokes `mise`; it only expects `go` and `pnpm` on `PATH`.
 
+`make doctor` checks that this project's setup still matches these guardrails: agent files, the make targets they cite, the git hooks, generated code, the database, toolchain versions and Bruno coverage. Each failure prints a fix; run it when something in the setup looks off.
+
 ## Doc comments
 
 Comments describe the contract, not the implementation. Keep them short:

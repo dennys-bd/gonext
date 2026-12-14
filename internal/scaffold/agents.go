@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -18,6 +19,21 @@ var agentPaths = map[string][]string{
 	// entry exists so `--agents=codex` is accepted rather than
 	// rejected as unknown; it contributes no paths.
 	"codex": {},
+}
+
+// agentPointerFiles are hardcoded rather than derived from agentPaths,
+// which lists directories (.claude, .cursor) rather than the files in them.
+var agentPointerFiles = []string{
+	".cursor/rules/gonext.mdc",
+	".github/copilot-instructions.md",
+	"CLAUDE.md",
+	"GEMINI.md",
+}
+
+// AgentPointerFiles returns the project-relative paths of the agent
+// instruction files that point at AGENTS.md, sorted.
+func AgentPointerFiles() []string {
+	return slices.Clone(agentPointerFiles)
 }
 
 // AgentsNone is the --agents value (or an empty flag) that selects no
