@@ -50,6 +50,11 @@ func Checks() []Check {
 			Fix:  "run through make doctor (mise exec -- gonext doctor), or mise install",
 			Run:  checkToolchain,
 		},
+		{
+			Name: "bruno coverage",
+			Fix:  "add a .bru request under docs/bruno/ (see AGENTS.md, Bruno collection)",
+			Run:  checkBruno,
+		},
 	}
 }
 
