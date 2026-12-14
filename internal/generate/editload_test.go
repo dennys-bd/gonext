@@ -50,7 +50,7 @@ func TestLoadDomain(t *testing.T) {
 	for _, rel := range []string{
 		"backend/example/domain/product.go",
 		"backend/example/internal/application/product_service_test.go",
-		"backend/example/internal/infrastructure/postgres/product_repository_test.go",
+		"backend/example/internal/infrastructure/sqlrepo/product_repository_test.go",
 	} {
 		lf := load.files[rel]
 		if lf == nil || lf.rel != rel || lf.info == nil || lf.syntax == nil || load.byAbs[lf.abs] != lf {

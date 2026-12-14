@@ -63,7 +63,7 @@ func TestInspectFacade_Errors(t *testing.T) {
 	const prefix = "cannot wire product into backend/example/example.go: "
 	handAdd := func(api, db, logger string) string {
 		return "\nadd to Register by hand:\n" +
-			"\tproductRepo := postgres.NewProductRepository(" + db + ")\n" +
+			"\tproductRepo := sqlrepo.NewProductRepository(" + db + ")\n" +
 			"\tproductSvc := application.NewProductService(productRepo)\n" +
 			"\tpresentation.RegisterProduct(" + api + ", productSvc, " + logger + ")"
 	}

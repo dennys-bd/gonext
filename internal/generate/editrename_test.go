@@ -54,12 +54,12 @@ func TestRenameEdits(t *testing.T) {
 	}
 	wants := map[string][]string{
 		"backend/example/domain/product.go":                                           {"Name      string"},
-		"backend/example/internal/infrastructure/postgres/product_repository.go":      {"Name      string    `bun:\"name\"`", "Name:      product.Name,", `Column("name", "price", "updated_at")`},
+		"backend/example/internal/infrastructure/sqlrepo/product_repository.go":      {"Name      string    `bun:\"name\"`", "Name:      product.Name,", `Column("name", "price", "updated_at")`},
 		"backend/example/internal/application/product_service.go":                     {"name string, price int", "Name:      name,"},
 		"backend/example/internal/application/describe.go":                            {"return p.Name"},
 		"backend/example/internal/presentation/product.go":                            {"`json:\"name\" minLength:\"1\"`", "in.Body.Name"},
 		"backend/example/internal/presentation/product_test.go":                       {`"name": "demo"`},
-		"backend/example/internal/infrastructure/postgres/product_repository_test.go": {"a.Name == b.Name"},
+		"backend/example/internal/infrastructure/sqlrepo/product_repository_test.go": {"a.Name == b.Name"},
 	}
 	for rel, subs := range wants {
 		for _, sub := range subs {

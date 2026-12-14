@@ -42,11 +42,11 @@ func anchorEdit(t *testing.T, root string, spec ResourceEditSpec) (map[string]st
 
 const (
 	relEntity = "backend/example/domain/product.go"
-	relRepo   = "backend/example/internal/infrastructure/postgres/product_repository.go"
+	relRepo   = "backend/example/internal/infrastructure/sqlrepo/product_repository.go"
 	relSvc    = "backend/example/internal/application/product_service.go"
 	relPres   = "backend/example/internal/presentation/product.go"
 	relMemT   = "backend/example/internal/infrastructure/memory/product_repository_test.go"
-	relPgT    = "backend/example/internal/infrastructure/postgres/product_repository_test.go"
+	relPgT    = "backend/example/internal/infrastructure/sqlrepo/product_repository_test.go"
 )
 
 func assertContains(t *testing.T, files map[string]string, rel string, subs ...string) {

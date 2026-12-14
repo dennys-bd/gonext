@@ -191,14 +191,14 @@ func (r *anchorRun) mapConflict(sentinel string) {
 	}
 }
 
-// conflictTest appends a duplicate-insert case to the Postgres adapter
+// conflictTest appends a duplicate-insert case to the SQL adapter
 // test when its test<Name> builder exists; two rows built from it share
 // every field value, so any unique constraint on the fields rejects the second.
 func (r *anchorRun) conflictTest(sentinel string) {
 	builder := "test" + r.res.pascal
 	for _, rel := range r.load.order {
 		lf := r.load.files[rel]
-		if !lf.test || !strings.Contains(rel, "/infrastructure/postgres/") {
+		if !lf.test || !strings.Contains(rel, "/infrastructure/sqlrepo/") {
 			continue
 		}
 		for _, d := range lf.syntax.Decls {
@@ -206,7 +206,7 @@ func (r *anchorRun) conflictTest(sentinel string) {
 				at := len(lf.src)
 				r.add(lf, at, at, "\nfunc Test"+r.res.pascal+"Repository_CreateConflict(t *testing.T) {\n"+
 					"\tdb, _ := dbtest.New(t)\n"+
-					"\trepo := postgres.New"+r.res.pascal+"Repository(db)\n"+
+					"\trepo := sqlrepo.New"+r.res.pascal+"Repository(db)\n"+
 					"\tctx := context.Background()\n"+
 					"\tat := time.Now().UTC().Truncate(time.Microsecond)\n"+
 					"\tif err := repo.Create(ctx, "+builder+"(\""+r.res.camel+"-1\", at)); err != nil {\n"+

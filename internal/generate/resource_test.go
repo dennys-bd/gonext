@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -47,8 +48,8 @@ func TestRenderResource_Golden(t *testing.T) {
 		"backend/example/internal/application/product_service_test.go",
 		"backend/example/internal/infrastructure/memory/product_repository.go",
 		"backend/example/internal/infrastructure/memory/product_repository_test.go",
-		"backend/example/internal/infrastructure/postgres/product_repository.go",
-		"backend/example/internal/infrastructure/postgres/product_repository_test.go",
+		"backend/example/internal/infrastructure/sqlrepo/product_repository.go",
+		"backend/example/internal/infrastructure/sqlrepo/product_repository_test.go",
 		"backend/example/internal/presentation/product.go",
 		"backend/example/internal/presentation/product_test.go",
 		migrationRel,
@@ -194,8 +195,8 @@ func TestResource_Golden(t *testing.T) {
 				"backend/example/internal/application/" + name + "_service_test.go",
 				"backend/example/internal/infrastructure/memory/" + name + "_repository.go",
 				"backend/example/internal/infrastructure/memory/" + name + "_repository_test.go",
-				"backend/example/internal/infrastructure/postgres/" + name + "_repository.go",
-				"backend/example/internal/infrastructure/postgres/" + name + "_repository_test.go",
+				"backend/example/internal/infrastructure/sqlrepo/" + name + "_repository.go",
+				"backend/example/internal/infrastructure/sqlrepo/" + name + "_repository_test.go",
 				"backend/example/internal/presentation/" + name + ".go",
 				"backend/example/internal/presentation/" + name + "_test.go",
 				tt.wantMigration,
@@ -245,7 +246,7 @@ func TestResource_Golden(t *testing.T) {
 
 func TestResource_Errors(t *testing.T) {
 	const handAdd = "\nadd to Register by hand:\n" +
-		"\tproductRepo := postgres.NewProductRepository(db)\n" +
+		"\tproductRepo := sqlrepo.NewProductRepository(db)\n" +
 		"\tproductSvc := application.NewProductService(productRepo)\n" +
 		"\tpresentation.RegisterProduct(api, productSvc, logger)"
 	product := ResourceSpec{Domain: "example", Name: "product", Fields: []string{"title:string"}}
@@ -333,5 +334,22 @@ func TestResource_Errors(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGoTargets_WriteTheSQLRepoPackage(t *testing.T) {
+	m := resourceModel{Domain: "example", Name: "product"}
+	var got []string
+	for _, tg := range goTargets(m, "backend/example/migrations/0002_create_products.go") {
+		if strings.Contains(tg.rel, "/infrastructure/") && !strings.Contains(tg.rel, "/memory/") {
+			got = append(got, tg.rel)
+		}
+	}
+	want := []string{
+		"backend/example/internal/infrastructure/sqlrepo/product_repository.go",
+		"backend/example/internal/infrastructure/sqlrepo/product_repository_test.go",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("SQL adapter targets = %v, want %v", got, want)
 	}
 }

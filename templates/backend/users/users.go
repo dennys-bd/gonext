@@ -16,7 +16,7 @@ import (
 	"[PROJECT-NAME]/backend/users/internal/application"
 	authadapter "[PROJECT-NAME]/backend/users/internal/infrastructure/auth"
 	"[PROJECT-NAME]/backend/users/internal/infrastructure/notify"
-	"[PROJECT-NAME]/backend/users/internal/infrastructure/postgres"
+	"[PROJECT-NAME]/backend/users/internal/infrastructure/sqlrepo"
 	"[PROJECT-NAME]/backend/users/internal/presentation"
 )
 
@@ -27,8 +27,8 @@ import (
 // here so the process has exactly one session issuer — the auth
 // middleware must resolve against the same one that issues.
 func Register(api huma.API, db *bun.DB, cfg config.Config, logger *slog.Logger, issuer domain.SessionIssuer) error {
-	store := postgres.NewStore(db)
-	tx := postgres.NewTxRunner(database.NewBunTransactor(db))
+	store := sqlrepo.NewStore(db)
+	tx := sqlrepo.NewTxRunner(database.NewBunTransactor(db))
 	notifier := notify.NewNoop(logger)
 
 	svc := application.NewUserService(store, tx, issuer, notifier, application.NewArgon2Hasher(), cfg.Env)
@@ -42,9 +42,9 @@ func Register(api huma.API, db *bun.DB, cfg config.Config, logger *slog.Logger, 
 // calling it by hand.
 type Registered struct{}
 
-// ProvideSessionIssuer builds the Postgres-backed session issuer.
+// ProvideSessionIssuer builds the SQL-backed session issuer.
 func ProvideSessionIssuer(db *bun.DB) domain.SessionIssuer {
-	return postgres.NewSessionIssuer(db)
+	return sqlrepo.NewSessionIssuer(db)
 }
 
 // ProvideResolver adapts the session issuer to gonext's published

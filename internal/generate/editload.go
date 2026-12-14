@@ -193,13 +193,13 @@ func resolveResource(load *domainLoad, name string) (resource, error) {
 	}
 	res.notFound, _ = domainPkg.Types.Scope().Lookup("Err" + res.pascal + "NotFound").(*types.Var)
 	res.conflict, _ = domainPkg.Types.Scope().Lookup("Err" + res.pascal + "Conflict").(*types.Var)
-	missingRow := rowError{rel: "backend/" + load.domain + "/internal/infrastructure/postgres", row: res.camel + "Row"}
-	if pg := load.pkg("internal/infrastructure/postgres"); pg != nil {
-		res.row = lookupType(pg, res.camel+"Row")
-		res.repoCreate = lookupMethod(pg, res.pascal+"Repository", "Create")
-		res.repoUpdate = lookupMethod(pg, res.pascal+"Repository", "Update")
-		if repo := lookupType(pg, res.pascal+"Repository"); repo != nil {
-			if lf := load.fileOf(repo.Pos()); lf != nil {
+	missingRow := rowError{rel: "backend/" + load.domain + "/internal/infrastructure/sqlrepo", row: res.camel + "Row"}
+	if repo := load.pkg("internal/infrastructure/sqlrepo"); repo != nil {
+		res.row = lookupType(repo, res.camel+"Row")
+		res.repoCreate = lookupMethod(repo, res.pascal+"Repository", "Create")
+		res.repoUpdate = lookupMethod(repo, res.pascal+"Repository", "Update")
+		if repoType := lookupType(repo, res.pascal+"Repository"); repoType != nil {
+			if lf := load.fileOf(repoType.Pos()); lf != nil {
 				missingRow.rel = lf.rel
 			}
 		}
@@ -217,7 +217,7 @@ func resolveResource(load *domainLoad, name string) (resource, error) {
 	}
 	var err error
 	if res.table, res.fields, err = rowShape(res.row); err != nil {
-		return resource{}, fmt.Errorf("cannot edit backend/%s/internal/infrastructure/postgres: %w", load.domain, err)
+		return resource{}, fmt.Errorf("cannot edit backend/%s/internal/infrastructure/sqlrepo: %w", load.domain, err)
 	}
 	return res, nil
 }

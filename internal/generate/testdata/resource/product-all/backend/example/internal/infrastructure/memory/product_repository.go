@@ -42,7 +42,7 @@ func (r *ProductRepository) Get(_ context.Context, id string) (domain.Product, e
 }
 
 // List returns up to limit Products after skipping offset, newest first
-// then by id, matching the Postgres adapter's order.
+// then by id, matching the SQL adapter's order.
 func (r *ProductRepository) List(_ context.Context, limit, offset int) ([]domain.Product, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
