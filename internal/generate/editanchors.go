@@ -33,6 +33,7 @@ func (r *anchorRun) run() {
 	r.structs()
 	r.literals()
 	r.columns()
+	r.service()
 }
 
 func (r *anchorRun) add(lf *loadedFile, start, end int, text string) {

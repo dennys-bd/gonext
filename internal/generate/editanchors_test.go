@@ -79,8 +79,7 @@ func TestAnchors_RemoveAndRetype(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, rel := range []string{relEntity, relRepo, relPres} {
-		// call-site arguments (in.Body.Title) belong to the later anchors
-		if strings.Contains(files[rel], "Title ") || strings.Contains(files[rel], "Title:") {
+		if strings.Contains(files[rel], "Title") {
 			t.Errorf("%s still has Title:\n%s", rel, files[rel])
 		}
 	}
