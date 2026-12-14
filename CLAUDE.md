@@ -56,7 +56,23 @@ go test -race ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
 
 `make test` runs exactly that. There is one module, so no separate invocation is needed for `auth/`.
 
+When the change touches `templates/frontend/` or `golden/frontend/`, the test command is not enough on its own: also run `pnpm typecheck`, `pnpm lint` and `pnpm test` in `golden/frontend/`, then check `git status --short golden/` for anything they left behind (see *Working in golden/ without polluting the fixture*).
+
 `cmd/scaffold/init_e2e_test.go` is opt-in only (`GONEXT_E2E=1`) since it hits the network and installs real dependencies into a temp dir — it's not part of the fast loop.
+
+## Agent flow
+
+These hold for any agent pipeline working a task here (the Hive's stages, `/gonext-flow`):
+
+- **Branches** are named `<type>/<kebab-description>`, type one of `feat`, `fix`, `docs`, `chore`, as the `new-branch` skill derives them (`feat/user-auth-flow`). Never a bare slug.
+- **Subagents per stage**, in place of the generic defaults:
+
+  | Stage | Subagent |
+  |---|---|
+  | Code review, Go (`auth/`, `cmd/`, `core/`, `dbmigrate/`, `internal/`, Go under `templates/`) | `ecc:go-reviewer` |
+  | Code review, frontend (Next.js/TS/React) | `ecc:typescript-reviewer` and `ecc:react-reviewer`, in parallel |
+  | Code review, both | every reviewer above, independently, in parallel |
+  | E2E, when a user-facing flow changed | `ecc:e2e-runner`, after the code review |
 
 ## Doc comments
 
@@ -71,4 +87,4 @@ Comments describe the contract, not the implementation. Nothing in this repo enf
 
 - **Status lives on the [project board](https://github.com/users/dennys-bd/projects/6), never in a file.** Work is filed as GitHub issues in this repo and grouped on the board by label: `core-foundation`, `framework-gap`, `tech-debt`. When a change completes tracked work, close its issue from the PR (`Closes #N`) — do not add status markers to `roadmap.md`.
 - `roadmap.md` is the architecture and design reference: what each component is, which technology it uses, and why. It describes the design as intended, with no notion of done vs. pending. Update it when a design decision changes, not when work lands.
-- `docs/superpowers/specs/` and `docs/superpowers/plans/` are local-only (gitignored) design/planning artifacts from the `/plan` and brainstorming workflow — not published, not a substitute for `roadmap.md` or the board. Whenever a spec is finished, comment its path on the tracked issue (`spec: docs/superpowers/specs/<file>.md`) so the issue points at where the design lives; the path is a local breadcrumb, not a link others can open.
+- `docs/gonext/specs/` and `docs/gonext/plans/` live in a separate docs repo (github.com/dennys-bd/docs) cloned into `docs/`, which this repo gitignores; they are design/planning artifacts from the `/plan` and brainstorming workflow — not published, not a substitute for `roadmap.md` or the board. Whenever a spec is finished, comment its path on the tracked issue (`spec: docs/gonext/specs/<file>.md`) so the issue points at where the design lives; the path is a local breadcrumb, not a link others can open.
