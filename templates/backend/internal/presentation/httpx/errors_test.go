@@ -180,3 +180,41 @@ func TestGroupErrors_FirstDeclarationWins(t *testing.T) {
 		}
 	}
 }
+
+// codedErr names its own status the way database.ErrUnavailable does.
+type codedErr struct{}
+
+func (codedErr) Error() string   { return "dependency unavailable" }
+func (codedErr) HTTPStatus() int { return http.StatusServiceUnavailable }
+
+func TestGroupErrors_HTTPStatusErrorKeepsOnlyItsOwnMessage(t *testing.T) {
+	api, logs := failingAPI(t, fmt.Errorf("loading stub: %s: %w", secretText, codedErr{}))
+
+	resp := api.Get("/stubs/abc")
+
+	if resp.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503: %s", resp.Code, resp.Body.String())
+	}
+	if ct := resp.Header().Get("Content-Type"); !strings.Contains(ct, "application/problem+json") {
+		t.Errorf("content-type = %q, want application/problem+json", ct)
+	}
+	if got := decodeProblem(t, resp.Body.String()).Detail; got != "dependency unavailable" {
+		t.Errorf("detail = %q, want %q", got, "dependency unavailable")
+	}
+	if strings.Contains(resp.Body.String(), secretText) {
+		t.Errorf("response leaked wrapped context: %s", resp.Body.String())
+	}
+	if logs.Len() != 0 {
+		t.Errorf("expected no log output, got %q", logs.String())
+	}
+}
+
+func TestGroupErrors_DeclaredSentinelWinsOverHTTPStatus(t *testing.T) {
+	api, _ := failingAPI(t, errors.Join(errNotFound, codedErr{}))
+
+	resp := api.Get("/stubs/abc")
+
+	if resp.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404: %s", resp.Code, resp.Body.String())
+	}
+}

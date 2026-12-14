@@ -87,9 +87,10 @@ A handler returns its error bare — `return nil, err` — and the group decides
 
     Any context wrapped around the sentinel is dropped from the response and appears only in the log, so `fmt.Errorf("loading order %s: %w", id, domain.ErrOrderNotFound)` is safe to write — the same `%w` that adds an order id could just as easily add a connection string, and nothing here can tell the two apart. To send the client a message built at request time, declare a separate sentinel for that case, or return a `huma.ErrorNNN` directly, which step 2 passes through untouched.
 2. Otherwise an error already carrying a status — `huma.Error409Conflict(...)` returned directly — passes through, for a case not worth declaring on the group.
-3. Otherwise the error is logged with the request context and replaced by a flat 500 carrying none of its detail.
+3. Otherwise an error that names its own status through an `HTTPStatus() int` method, found with `errors.As` so a wrapped one still matches, becomes that status with **that error's own message**. Infrastructure errors use this so no domain has to `Map` them: `database.ErrUnavailable`, returned by every database call while the circuit breaker is open, becomes `503`.
+4. Otherwise the error is logged with the request context and replaced by a flat 500 carrying none of its detail.
 
-Step 3 is why returning a bare error is safe, and it is not optional: Huma renders an error that carries no status by putting `err.Error()` into the response body, so without it a wrapped internal — database driver text included — would reach the client. Add a `Map` declaration for every domain sentinel that should be something other than a 500.
+Step 4 is why returning a bare error is safe, and it is not optional: Huma renders an error that carries no status by putting `err.Error()` into the response body, so without it a wrapped internal — database driver text included — would reach the client. Add a `Map` declaration for every domain sentinel that should be something other than a 500.
 
 `httpx.Register` remains available as the escape hatch for anything the group does not model; it takes a full `huma.Operation` and applies no error policy, so such a handler must return its own `huma.ErrorNNN`.
 
