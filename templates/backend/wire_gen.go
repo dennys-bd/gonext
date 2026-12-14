@@ -32,7 +32,8 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 		return nil, nil, err
 	}
 	string2 := configConfig.DatabaseURL
-	db, cleanup, err := database.ProvideDB(ctx, string2)
+	breaker := database.ProvideBreaker(configConfig, logger)
+	db, cleanup, err := database.ProvideDB(ctx, string2, breaker)
 	if err != nil {
 		return nil, nil, err
 	}

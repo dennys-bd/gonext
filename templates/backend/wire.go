@@ -23,6 +23,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 		config.Load,
 		logging.New,
 		wire.FieldsOf(new(config.Config), "DatabaseURL"),
+		database.ProvideBreaker,
 		database.ProvideDB,
 		api.ProvideAuthConfig,
 		users.ProvideSessionIssuer,
