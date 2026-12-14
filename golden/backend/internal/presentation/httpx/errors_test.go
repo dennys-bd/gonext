@@ -218,3 +218,22 @@ func TestGroupErrors_DeclaredSentinelWinsOverHTTPStatus(t *testing.T) {
 		t.Fatalf("status = %d, want 404: %s", resp.Code, resp.Body.String())
 	}
 }
+
+// successCodedErr names a status that is not an error status.
+type successCodedErr struct{}
+
+func (successCodedErr) Error() string   { return "not an error status" }
+func (successCodedErr) HTTPStatus() int { return http.StatusOK }
+
+func TestGroupErrors_NonErrorHTTPStatusFallsBackTo500(t *testing.T) {
+	api, logs := failingAPI(t, successCodedErr{})
+
+	resp := api.Get("/stubs/abc")
+
+	if resp.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500: %s", resp.Code, resp.Body.String())
+	}
+	if logs.Len() == 0 {
+		t.Error("expected the unhandled error to be logged")
+	}
+}

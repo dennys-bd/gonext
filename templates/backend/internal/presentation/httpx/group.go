@@ -93,7 +93,9 @@ func (g *Group) translate(ctx context.Context, err error) error {
 
 	var coded statusCoder
 	if errors.As(err, &coded) {
-		return huma.NewError(coded.HTTPStatus(), coded.Error())
+		if code := coded.HTTPStatus(); code >= 400 && code <= 599 {
+			return huma.NewError(code, coded.Error())
+		}
 	}
 
 	g.logger.ErrorContext(ctx, "httpx: unhandled error", "error", err)
