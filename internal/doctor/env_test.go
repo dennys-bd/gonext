@@ -6,6 +6,7 @@ import (
 	"net"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -178,5 +179,16 @@ func TestCheckDatabase_Unreachable(t *testing.T) {
 	assertErr(t, err, "DATABASE_URL")
 	if elapsed := time.Since(start); elapsed > dbPingTimeout+time.Second {
 		t.Errorf("checkDatabase took %v, want at most about %v", elapsed, dbPingTimeout)
+	}
+}
+
+func TestCheckDatabase_MalformedURLHidesSecret(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://app:s3cret-pw@localhost:notaport/db")
+
+	err := checkDatabase(context.Background(), t.TempDir())
+
+	assertErr(t, err, "DATABASE_URL is not a valid connection string")
+	if strings.Contains(err.Error(), "s3cret-pw") {
+		t.Errorf("error leaks the password: %v", err)
 	}
 }

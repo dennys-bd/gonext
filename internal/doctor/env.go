@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // runFunc runs name in dir and returns its stdout; overridden in tests.
@@ -135,6 +136,11 @@ func checkDatabase(ctx context.Context, _ string) error {
 	defer cancel()
 
 	conn, err := pgx.Connect(ctx, dsn)
+	var parseErr *pgconn.ParseConfigError
+	if errors.As(err, &parseErr) {
+		// pgx redacts the password only on a best-effort basis; never echo the string.
+		return errors.New("DATABASE_URL is not a valid connection string")
+	}
 	if err != nil {
 		return fmt.Errorf("connecting to DATABASE_URL: %w", err)
 	}
