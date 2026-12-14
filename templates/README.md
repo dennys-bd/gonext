@@ -25,6 +25,8 @@ In another terminal:
 curl localhost:8080/healthz
 ```
 
+The database is [DATABASE]. For Postgres and MySQL, `make db-up && make migrate` starts it in Docker and applies the migrations; for SQLite, `make migrate` creates `data/app.db`.
+
 ## Quick start (frontend)
 
 ```bash

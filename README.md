@@ -49,7 +49,7 @@ flowchart TD
     subgraph Core["Core Template (Micro-Kernel - Always Installed)"]
         CoreGo["Go Kernel<br/>(API Protocol Layer: REST default / GraphQL / gRPC<br/>+ slog + Config + Migrations)"]
         CoreNext["Next.js Core<br/>(App Router + Mantine UI + TypeScript)"]
-        CoreDB["PostgreSQL<br/>(pgxpool + Goose/Golang-Migrate + Bun ORM)"]
+        CoreDB["PostgreSQL / MySQL / SQLite<br/>(Bun ORM + dbmigrate operations)"]
         CoreAuth["Auth & RBAC<br/>(Argon2id + Secure Sessions/JWT + Role Middleware)"]
         CoreQA["QA & Testing<br/>(Testcontainers-Go + Bruno Smoke + Playwright)"]
         CoreAgent["Agent Guardrails<br/>(CLAUDE.md / AGENTS.md + mise + make check)"]
@@ -102,7 +102,7 @@ Build status for every box in this diagram lives on the [project board](https://
 | Option | Engine / Technology | Dev Companion | Best Used For |
 |---|---|---|---|
 | **`none`** | None | None | Simple synchronous CRUD / API-only services. |
-| **`postgres-river` (Recommended Lean)** | [River](https://riverqueue.com/) (Postgres-native) | River Web UI | **Lean Transactional Jobs**: Jobs enqueued inside DB transactions with zero extra infrastructure. |
+| **`postgres-river` (Recommended Lean)** | [River](https://riverqueue.com/) (Postgres-native) | River Web UI | **Requires `--database=postgres`.** **Lean Transactional Jobs**: Jobs enqueued inside DB transactions with zero extra infrastructure. |
 | **`machinery` (Multi-Broker)** | [Machinery](https://github.com/RichardKnop/machinery) | Redis / RabbitMQ UI | **Multi-Broker Task Queue**: Supports swapping between Redis, RabbitMQ (AMQP), and AWS SQS with retries & workflows. |
 | **`watermill` (Event-Driven)** | [Watermill](https://watermill.io/) | Kafka / Redpanda / RabbitMQ | **Event-Driven & Pub/Sub**: Message routing, event streaming (Kafka/RabbitMQ/Redis Streams), and CQRS architectures. |
 
@@ -193,9 +193,9 @@ The pack that makes the *product* AI-capable, as opposed to the framework being 
 | **Mobile App Support** | **Expo / React Native (`mobile/`)** | Cross-platform mobile app with shared OpenAPI client & secure auth |
 | **UI Component Library** | **Mantine UI** | Accessible, responsive UI component system with CSS modules |
 | **Contract Sync & Reverse URLs** | **`@hey-api/openapi-ts` + `openapi-fetch`** | 100% type-safe reverse routing & auto-generated client SDK |
-| **Background Tasks** | **River (Postgres)** / **Machinery (Redis/AMQP)** / **Watermill (PubSub)** | Transactional outbox, multi-broker queues, or event streaming |
+| **Background Tasks** | **River (Postgres only)** / **Machinery (Redis/AMQP)** / **Watermill (PubSub)** | Transactional outbox (River needs `--database=postgres`), multi-broker queues, or event streaming |
 | **Async Task Dashboard** | **River UI** / **RabbitMQ Console** / **Redpanda Console** | Real-time queue monitoring and worker health dashboard |
-| **Database Migrations** | **Bun migrator** (`gonext migrate`) | Hand-written Postgres migrations registered with Bun, applied by a CLI-native subcommand — no migration binary vendored into the project |
+| **Database Migrations** | **dbmigrate operations** (`gonext migrate`, `gonext makemigrations`) | Migrations written once as `dbmigrate.Operations` and rendered for the project's database; `makemigrations` diffs Bun models against them |
 | **Auth System** | **Modular Go Auth** | Argon2id + opaque HttpOnly cookie sessions + Role/Permission middleware (RBAC), behind a swappable provider port (JWT deliberately out of scope) |
 | **Email Service** | **Pluggable Mailer** (Resend/SendGrid/SMTP) | Multi-driver mailer with local **Mailpit** sandbox |
 | **Object Storage** | **S3 / Cloudflare R2 Client** | Direct-to-bucket pre-signed URL uploads + local **MinIO** server |
@@ -215,7 +215,7 @@ The pack that makes the *product* AI-capable, as opposed to the framework being 
 flowchart LR
     Browser["Browser (Mantine UI)"] <-->|"HTML Streaming + Hydration"| Next["Next.js (SSR / BFF)"]
     Next <-->|"Typed API Client (Internal)"| Go["Go (Echo + Huma)"]
-    Go <--> DB[(PostgreSQL)]
+    Go <--> DB[(PostgreSQL / MySQL / SQLite)]
 ```
 
 ### Division of Responsibilities
