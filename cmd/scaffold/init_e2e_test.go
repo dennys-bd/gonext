@@ -74,8 +74,8 @@ func TestInit_E2E(t *testing.T) {
 
 	// The only place the generated resource slice is actually compiled,
 	// vetted, linted, tested and checked against the refreshed contract.
-	if code := runGenerateResource([]string{"example", "product", "title:string", "price:int", "--ops", "create,get,list,update,delete"}); code != 0 {
-		t.Fatalf("runGenerateResource(example product title:string price:int): expected exit code 0, got %d", code)
+	if code := runResourceCreate([]string{"example", "product", "title:string", "price:int", "--ops", "create,get,list,update,delete"}); code != 0 {
+		t.Fatalf("runResourceCreate(example product title:string price:int): expected exit code 0, got %d", code)
 	}
 
 	backendDir := filepath.Join(dest, "backend")

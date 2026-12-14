@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// ResourceSpec is what `gonext generate resource` asks for. Plural and
+// ResourceSpec is what `gonext resource create` asks for. Plural and
 // Auth empty mean derive and "all"; Ops nil means every operation.
 type ResourceSpec struct {
 	Domain, Name, Plural, Auth string
