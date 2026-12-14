@@ -16,7 +16,10 @@ export default async function Page() {
           </form>
         </>
       ) : (
-        <Anchor href="/login">Log in</Anchor>
+        <>
+          <Anchor href="/login">Log in</Anchor>
+          <Anchor href="/register">Create an account</Anchor>
+        </>
       )}
     </>
   );
