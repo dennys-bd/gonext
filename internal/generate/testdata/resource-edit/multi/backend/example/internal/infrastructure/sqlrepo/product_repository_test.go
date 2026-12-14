@@ -12,7 +12,7 @@ import (
 )
 
 func testProduct(id string, at time.Time) domain.Product {
-	return domain.Product{
+	row := domain.Product{
 		ID:        id,
 		Name:      "demo",
 		Price:     int64(42),
@@ -20,6 +20,8 @@ func testProduct(id string, at time.Time) domain.Product {
 		CreatedAt: at,
 		UpdatedAt: at,
 	}
+	row.Sku += "-" + id
+	return row
 }
 
 func sameProduct(a, b domain.Product) bool {
@@ -159,10 +161,13 @@ func TestProductRepository_CreateConflict(t *testing.T) {
 	repo := sqlrepo.NewProductRepository(db)
 	ctx := context.Background()
 	at := time.Now().UTC().Truncate(time.Microsecond)
-	if err := repo.Create(ctx, testProduct("product-1", at)); err != nil {
+	first := testProduct("product-1", at)
+	dup := testProduct("product-2", at)
+	dup.Sku = first.Sku
+	if err := repo.Create(ctx, first); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if err := repo.Create(ctx, testProduct("product-2", at)); !errors.Is(err, domain.ErrProductConflict) {
+	if err := repo.Create(ctx, dup); !errors.Is(err, domain.ErrProductConflict) {
 		t.Fatalf("expected ErrProductConflict, got %v", err)
 	}
 }

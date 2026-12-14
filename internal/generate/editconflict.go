@@ -191,30 +191,55 @@ func (r *anchorRun) mapConflict(sentinel string) {
 	}
 }
 
-// conflictTest appends a duplicate-insert case to the SQL adapter
-// test when its test<Name> builder exists; two rows built from it share
-// every field value, so any unique constraint on the fields rejects the second.
+// conflictTest appends a duplicate-insert case to the SQL adapter test
+// when its test<Name> builder exists. The builder is made to vary the
+// unique string columns by id, so tests that insert several rows (List)
+// still pass; the duplicate copies those columns from the first row.
 func (r *anchorRun) conflictTest(sentinel string) {
 	builder := "test" + r.res.pascal
+	after := fieldsAfter(r.res.fields, r.ops)
+	var vary []resourceField
+	for _, name := range r.ops.unique[0] {
+		if f := after[name]; f.Type.Go == "string" {
+			vary = append(vary, f)
+		}
+	}
 	for _, rel := range r.load.order {
 		lf := r.load.files[rel]
 		if !lf.test || !strings.Contains(rel, "/infrastructure/sqlrepo/") {
 			continue
 		}
 		for _, d := range lf.syntax.Decls {
-			if fd, ok := d.(*ast.FuncDecl); ok && fd.Name.Name == builder {
-				at := len(lf.src)
-				r.add(lf, at, at, "\nfunc Test"+r.res.pascal+"Repository_CreateConflict(t *testing.T) {\n"+
-					"\tdb, _ := dbtest.New(t)\n"+
-					"\trepo := sqlrepo.New"+r.res.pascal+"Repository(db)\n"+
-					"\tctx := context.Background()\n"+
-					"\tat := time.Now().UTC().Truncate(time.Microsecond)\n"+
-					"\tif err := repo.Create(ctx, "+builder+"(\""+r.res.camel+"-1\", at)); err != nil {\n"+
-					"\t\tt.Fatalf(\"create: %v\", err)\n\t}\n"+
-					"\tif err := repo.Create(ctx, "+builder+"(\""+r.res.camel+"-2\", at)); !errors.Is(err, domain."+sentinel+") {\n"+
-					"\t\tt.Fatalf(\"expected "+sentinel+", got %v\", err)\n\t}\n}\n")
-				return
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Name.Name != builder {
+				continue
 			}
+			if ret, ok := fd.Body.List[len(fd.Body.List)-1].(*ast.ReturnStmt); ok && len(vary) > 0 {
+				start := r.load.off(ret.Pos())
+				r.add(lf, start, start+len("return "), "row := ")
+				tail := ""
+				for _, f := range vary {
+					tail += "\n\trow." + f.Pascal + " += \"-\" + id"
+				}
+				r.add(lf, r.load.off(ret.End()), r.load.off(ret.End()), tail+"\n\treturn row")
+			}
+			dup := ""
+			for _, f := range vary {
+				dup += "\tdup." + f.Pascal + " = first." + f.Pascal + "\n"
+			}
+			at := len(lf.src)
+			r.add(lf, at, at, "\nfunc Test"+r.res.pascal+"Repository_CreateConflict(t *testing.T) {\n"+
+				"\tdb, _ := dbtest.New(t)\n"+
+				"\trepo := sqlrepo.New"+r.res.pascal+"Repository(db)\n"+
+				"\tctx := context.Background()\n"+
+				"\tat := time.Now().UTC().Truncate(time.Microsecond)\n"+
+				"\tfirst := "+builder+"(\""+r.res.camel+"-1\", at)\n"+
+				"\tdup := "+builder+"(\""+r.res.camel+"-2\", at)\n"+dup+
+				"\tif err := repo.Create(ctx, first); err != nil {\n"+
+				"\t\tt.Fatalf(\"create: %v\", err)\n\t}\n"+
+				"\tif err := repo.Create(ctx, dup); !errors.Is(err, domain."+sentinel+") {\n"+
+				"\t\tt.Fatalf(\"expected "+sentinel+", got %v\", err)\n\t}\n}\n")
+			return
 		}
 	}
 }
