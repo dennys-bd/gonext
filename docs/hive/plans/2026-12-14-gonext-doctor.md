@@ -255,6 +255,9 @@ import (
 
 const doctorUsage = "usage: gonext doctor"
 
+// reportIndent aligns a failure's continuation lines under its name.
+const reportIndent = "     "
+
 // runDoctor implements `gonext doctor` for the generated project in the
 // current directory, returning 1 when any check failed.
 func runDoctor(args []string) int {
@@ -291,8 +294,9 @@ func printReport(w io.Writer, results []doctor.Result) int {
 			continue
 		}
 		failed++
-		fmt.Fprintf(w, "FAIL %s: %v\n", r.Check.Name, r.Err)
-		fmt.Fprintf(w, "     fix: %s\n", r.Check.Fix)
+		detail := strings.ReplaceAll(r.Err.Error(), "\n", "\n"+reportIndent)
+		fmt.Fprintf(w, "FAIL %s: %s\n", r.Check.Name, detail)
+		fmt.Fprintf(w, "%sfix: %s\n", reportIndent, r.Check.Fix)
 	}
 	if failed > 0 {
 		fmt.Fprintf(w, "%d of %d checks failed\n", failed, len(results))
@@ -1138,6 +1142,11 @@ func checkDatabase(ctx context.Context, _ string) error {
 	defer cancel()
 
 	conn, err := pgx.Connect(ctx, dsn)
+	var parseErr *pgconn.ParseConfigError
+	if errors.As(err, &parseErr) {
+		// pgx redacts the password only on a best-effort basis; never echo the string.
+		return errors.New("DATABASE_URL is not a valid connection string")
+	}
 	if err != nil {
 		return fmt.Errorf("connecting to DATABASE_URL: %w", err)
 	}
@@ -1661,6 +1670,7 @@ git commit -m "feat: make doctor target in generated projects"
 - Placeholder scan: no TBD/TODO; every code step shows full code; each `Checks` change is shown in full or as an exact insertion with its position.
 - Type consistency: the `runFunc` signature `(ctx, dir, name string, args ...string) ([]byte, error)` matches between `env.go` and `fakeRun`. `writeFile` and `assertErr` are defined once in `files_test.go` (Task 2) and reused. `openapi.Operation.Method` is upper-case (`Operations()` sets `"GET"`…), matching `parseBru`'s `ToUpper`.
 - Ordering: `make test` stays green after every task, because `Checks` grows by one or two entries per task and `TestChecks_Order` changes in the same task.
+- Updated after the build: `printReport` indents multi-line errors (code review, LOW) and `checkDatabase` hides malformed `DATABASE_URL` values behind a fixed message (security review, LOW). Both are reflected in Task 1's and Task 4's code above, with `"strings"` and `"github.com/jackc/pgx/v5/pgconn"` added to the respective imports; their tests are `TestPrintReport_IndentsMultiLineErrors` and `TestCheckDatabase_MalformedURLHidesSecret`.
 - Assumed: `doctor` defines its own `agentsDoc` constant instead of exporting `scaffold.agentsDoc` (the spec allowed either).
 - Review (hive:plan-reviewer, round 1): approved, no Issues. Applied the advisory note on Task 7's manual check (portable binary path; golden shares the enclosing repo's hooks). Kept `Makefile has no target …` capitalised because it starts with a file name.
 - Assumed: golden is synced by mirroring the two edits instead of running `make golden`, which needs network access. The drift test proves they match.
