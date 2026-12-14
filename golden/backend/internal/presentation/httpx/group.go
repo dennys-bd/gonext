@@ -76,8 +76,9 @@ func register[I, O any](g *Group, method, path, operationID string, handler func
 }
 
 // translate applies the group's error policy (see "Errors" in AGENTS.md):
-// a declared sentinel wins first, then a status error passes through,
-// then anything else is logged and replaced with a flat 500.
+// a declared sentinel wins first, then a status error passes through, then
+// an error naming its own HTTPStatus maps to it, then anything else is
+// logged and replaced with a flat 500.
 func (g *Group) translate(ctx context.Context, err error) error {
 	for _, mapping := range g.errors {
 		if errors.Is(err, mapping.Sentinel) {
@@ -90,8 +91,22 @@ func (g *Group) translate(ctx context.Context, err error) error {
 		return status
 	}
 
+	var coded statusCoder
+	if errors.As(err, &coded) {
+		if code := coded.HTTPStatus(); code >= 400 && code <= 599 {
+			return huma.NewError(code, coded.Error())
+		}
+	}
+
 	g.logger.ErrorContext(ctx, "httpx: unhandled error", "error", err)
 	return huma.Error500InternalServerError("internal server error")
+}
+
+// statusCoder lets a package outside presentation (database.ErrUnavailable)
+// pick its status without importing huma or httpx.
+type statusCoder interface {
+	error
+	HTTPStatus() int
 }
 
 // Get registers a GET operation on the group.

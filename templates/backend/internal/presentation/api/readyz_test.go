@@ -39,10 +39,20 @@ func (f *fakePinger) setErr(err error) {
 	f.err = err
 }
 
+// fakeBreaker reports a fixed state.
+type fakeBreaker struct{ open bool }
+
+func (f fakeBreaker) Open() bool { return f.open }
+
 func newReadyzAPI(t *testing.T, p pinger, ttl time.Duration) humatest.TestAPI {
 	t.Helper()
+	return newReadyzAPIWithBreaker(t, p, fakeBreaker{}, ttl)
+}
+
+func newReadyzAPIWithBreaker(t *testing.T, p pinger, b breakerState, ttl time.Duration) humatest.TestAPI {
+	t.Helper()
 	_, api := humatest.New(t)
-	RegisterReadyz(api, p, ttl, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	RegisterReadyz(api, p, b, ttl, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	return api
 }
 
@@ -136,5 +146,21 @@ func TestReadyz_CachedFailureHoldsUntilTTL(t *testing.T) {
 	}
 	if got := p.calls.Load(); got != 2 {
 		t.Fatalf("expected 2 pings, got %d", got)
+	}
+}
+
+func TestReadyz_OpenBreakerSkipsPing(t *testing.T) {
+	p := &fakePinger{}
+	api := newReadyzAPIWithBreaker(t, p, fakeBreaker{open: true}, testReadyzTTL)
+
+	resp := api.Get("/readyz")
+	if resp.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", resp.Code)
+	}
+	if !strings.Contains(resp.Body.String(), `"status":"unavailable"`) {
+		t.Fatalf("unexpected body: %s", resp.Body.String())
+	}
+	if got := p.calls.Load(); got != 0 {
+		t.Fatalf("expected no ping while the breaker is open, got %d", got)
 	}
 }

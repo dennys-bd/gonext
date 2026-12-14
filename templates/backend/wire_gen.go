@@ -32,7 +32,8 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 		return nil, nil, err
 	}
 	string2 := configConfig.DatabaseURL
-	db, cleanup, err := database.ProvideDB(ctx, string2)
+	breaker := database.ProvideBreaker(configConfig, logger)
+	db, cleanup, err := database.ProvideDB(ctx, string2, breaker)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -41,7 +42,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	authConfig := api.ProvideAuthConfig()
 	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
-	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, configConfig, logger)
+	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, breaker, configConfig, logger)
 	registered, err := example.ProvideRegistration(humaAPI, db, logger)
 	if err != nil {
 		cleanup()

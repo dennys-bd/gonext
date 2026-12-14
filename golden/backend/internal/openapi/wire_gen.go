@@ -10,6 +10,7 @@ import (
 	"github.com/uptrace/bun"
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
+	"golden-app/backend/internal/database"
 	"golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users"
 	"log/slog"
@@ -30,7 +31,8 @@ func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, erro
 	authConfig := api.ProvideAuthConfig()
 	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
-	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, cfg, logger)
+	breaker := database.ProvideBreaker(cfg, logger)
+	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, breaker, cfg, logger)
 	registered, err := example.ProvideRegistration(humaAPI, db, logger)
 	if err != nil {
 		return nil, err

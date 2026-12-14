@@ -10,6 +10,7 @@ import (
 
 	"[PROJECT-NAME]/backend/example"
 	"[PROJECT-NAME]/backend/internal/config"
+	"[PROJECT-NAME]/backend/internal/database"
 	"[PROJECT-NAME]/backend/internal/presentation/api"
 	"[PROJECT-NAME]/backend/users"
 )
@@ -19,6 +20,7 @@ import (
 // repositories. Run `gonext generate` after editing the provider list below.
 func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, error) {
 	wire.Build(
+		database.ProvideBreaker,
 		api.ProvideAuthConfig,
 		users.ProvideSessionIssuer,
 		users.ProvideResolver,

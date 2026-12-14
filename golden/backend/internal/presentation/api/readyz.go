@@ -21,6 +21,11 @@ type pinger interface {
 	PingContext(ctx context.Context) error
 }
 
+// breakerState is satisfied by *database.Breaker.
+type breakerState interface {
+	Open() bool
+}
+
 // cachedPing reuses the last ping result for ttl. The lock is held across
 // the ping, so concurrent probes share one.
 type cachedPing struct {
@@ -54,16 +59,16 @@ type readyzOutput struct {
 	}
 }
 
-// RegisterReadyz registers the cross-cutting GET /readyz readiness check,
-// which pings db at most once per ttl. A failed ping is reported via the
-// output's own Status field, rendering 503, not via the error return.
-func RegisterReadyz(api huma.API, db pinger, ttl time.Duration, logger *slog.Logger) {
+// RegisterReadyz registers the cross-cutting GET /readyz readiness check:
+// 503 while breaker is open, otherwise a ping of db at most once per ttl.
+// Unreadiness is reported via the output's own Status field, not the error.
+func RegisterReadyz(api huma.API, db pinger, breaker breakerState, ttl time.Duration, logger *slog.Logger) {
 	g := httpx.NewGroup(api, "", "System", logger)
 	ping := &cachedPing{db: db, ttl: ttl}
 
 	httpx.Get(g, "/readyz", "readyz", func(_ *httpx.Ctx, _ *struct{}) (*readyzOutput, error) {
 		out := &readyzOutput{}
-		if err := ping.check(); err != nil {
+		if breaker.Open() || ping.check() != nil {
 			out.Status = http.StatusServiceUnavailable
 			out.Body.Status = "unavailable"
 			return out, nil

@@ -27,7 +27,7 @@ func unsetEnv(t *testing.T, keys ...string) {
 }
 
 func TestLoad_Defaults(t *testing.T) {
-	unsetEnv(t, "ENV", "PORT", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "RATE_LIMIT_RPS", "RATE_LIMIT_BURST", "TRUSTED_PROXIES")
+	unsetEnv(t, "ENV", "PORT", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "RATE_LIMIT_RPS", "RATE_LIMIT_BURST", "TRUSTED_PROXIES", "DB_BREAKER_THRESHOLD", "DB_BREAKER_OPEN_TIMEOUT")
 	t.Setenv("DATABASE_URL", testDatabaseURL)
 
 	cfg, err := Load()
@@ -61,6 +61,12 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.ReadyzCacheTTL != 5*time.Second {
 		t.Errorf("expected default ReadyzCacheTTL 5s, got %s", cfg.ReadyzCacheTTL)
 	}
+	if cfg.DBBreakerThreshold != 5 {
+		t.Errorf("expected default DBBreakerThreshold 5, got %d", cfg.DBBreakerThreshold)
+	}
+	if cfg.DBBreakerOpenTimeout != 10*time.Second {
+		t.Errorf("expected default DBBreakerOpenTimeout 10s, got %s", cfg.DBBreakerOpenTimeout)
+	}
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("expected no default TrustedProxies, got %v", cfg.TrustedProxies)
 	}
@@ -80,6 +86,9 @@ func TestLoad_ValidationErrors(t *testing.T) {
 		{"non-positive rate limit rps", map[string]string{"RATE_LIMIT_RPS": "0"}},
 		{"zero rate limit burst", map[string]string{"RATE_LIMIT_BURST": "0"}},
 		{"non-positive readyz cache ttl", map[string]string{"READYZ_CACHE_TTL": "0s"}},
+		{"zero breaker threshold", map[string]string{"DB_BREAKER_THRESHOLD": "0"}},
+		{"non-positive breaker open timeout", map[string]string{"DB_BREAKER_OPEN_TIMEOUT": "0s"}},
+		{"unparseable breaker open timeout", map[string]string{"DB_BREAKER_OPEN_TIMEOUT": "abc"}},
 		{"malformed trusted proxy", map[string]string{"TRUSTED_PROXIES": "nope"}},
 		{"one malformed among valid trusted proxies", map[string]string{"TRUSTED_PROXIES": "10.0.0.0/8,nope"}},
 	}
