@@ -1,0 +1,8 @@
+# gitleaks config for this repository's own history (CI `secrets` job).
+# golden/.gitleaks.toml is the generated project's config, not this one.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Prose, not a secret: README.md and roadmap.md list 'Asynqmon/River UI', which generic-api-key reads as a key"
+regexes = ['''^Asynqmon/River$''']
