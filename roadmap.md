@@ -153,7 +153,7 @@ Dev-loop is `gonext migrate`, `gonext dev`, `gonext generate migration <domain> 
 
 ## Published Contract Candidates
 
-A third code-placement category alongside *scaffoldable* (`templates/`) and *CLI-native* (`cmd/` + `internal/`): a small, stable port published in gonext's own module that generated projects **import** rather than vendor, so an implementation can be written outside any single project. See `CLAUDE.md`, *Where does a new feature's code go?*.
+A third code-placement category alongside *scaffoldable* (`templates/`) and *CLI-native* (`cmd/` + `internal/`): a small, stable port published in gonext's own module that generated projects **import** rather than vendor, so an implementation can be written outside any single project. See `AGENTS.md`, *Where does a new feature's code go?*.
 
 The first one, `auth/` (`github.com/dennys-bd/gonext/auth`), is built — see *Auth Provider Abstraction* in *Core Foundations* above. It is a package of the single gonext module rather than a separately versioned one: gonext publishes one version covering both the CLI and the library. `httpx` is the second — see *`httpx` is published* below, which is also the one place the sequencing rule is deliberately not followed. `dbmigrate` is the third, published for a different reason than the bar below: it is runtime code every generated project needs, and epic #37's runtime module is where such code is headed, so publishing it now beats extracting it from every scaffold later. It is the first published package with a third-party dependency (Bun). `core/security` is the fourth and the first under `core/`, the directory epic #37's runtime module is taking shape in.
 
