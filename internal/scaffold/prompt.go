@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 
@@ -90,4 +91,18 @@ func PromptOps(all []string) ([]string, error) {
 		return nil, err
 	}
 	return picked, nil
+}
+
+// PromptInitial asks for the value existing rows get in a new field,
+// accepting only what validate accepts.
+func PromptInitial(field, typeName string, validate func(string) error) (string, error) {
+	var value string
+	input := huh.NewInput().
+		Title(fmt.Sprintf("Value for %s (%s) in existing rows?", field, typeName)).
+		Value(&value).
+		Validate(validate)
+	if err := huh.NewForm(huh.NewGroup(input)).Run(); err != nil {
+		return "", err
+	}
+	return value, nil
 }

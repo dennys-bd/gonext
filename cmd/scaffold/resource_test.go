@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/dennys-bd/gonext/internal/generate"
@@ -145,5 +146,71 @@ func TestRunResource_UnknownVerb(t *testing.T) {
 		if got := runResource(args); got != 1 {
 			t.Errorf("runResource(%v) = %d, want 1", args, got)
 		}
+	}
+}
+
+func TestParseResourceEditArgs(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    generate.ResourceEditSpec
+		wantErr string
+	}{
+		{
+			name: "flags in both spellings, repeated",
+			args: []string{"example", "--add", "sku:string=unknown", "product", "--add=qty:int", "--rename", "title=name", "--unique", "sku"},
+			want: generate.ResourceEditSpec{Domain: "example", Name: "product",
+				Add:    []generate.FieldAdd{{Name: "sku", Type: "string", Initial: "unknown", HasInitial: true}, {Name: "qty", Type: "int"}},
+				Rename: []generate.FieldRename{{Old: "title", New: "name"}},
+				Unique: [][]string{{"sku"}}},
+		},
+		{name: "no operation", args: []string{"example", "product"}, wantErr: "resource edit needs at least one operation\n" + resourceEditUsage},
+		{name: "missing name", args: []string{"example", "--index", "title"}, wantErr: resourceEditUsage},
+		{name: "flag without value", args: []string{"example", "product", "--add"}, wantErr: "flag --add needs a value"},
+		{name: "unknown flag", args: []string{"example", "product", "--ops", "create"}, wantErr: `unknown flag "--ops"`},
+		{name: "malformed value", args: []string{"example", "product", "--rename", "title"}, wantErr: `invalid --rename "title": use old=new`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseResourceEditArgs(tt.args)
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("err = %v, want %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestResolveInitials(t *testing.T) {
+	spec := generate.ResourceEditSpec{Add: []generate.FieldAdd{{Name: "sku", Type: "string", Initial: "x", HasInitial: true}, {Name: "qty", Type: "int"}}}
+	var asked []string
+	prompt := func(field, typ string) (string, error) {
+		asked = append(asked, field+":"+typ)
+		return "7", nil
+	}
+	got, err := resolveInitials(spec, true, prompt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(asked, ",") != "qty:int" || got.Add[1].Initial != "7" || !got.Add[1].HasInitial || spec.Add[1].HasInitial {
+		t.Errorf("asked %v, got %+v, input mutated: %v", asked, got.Add, spec.Add[1].HasInitial)
+	}
+	untouched, err := resolveInitials(spec, false, prompt)
+	if err != nil || untouched.Add[1].HasInitial || len(asked) != 1 {
+		t.Errorf("without a TTY the prompt ran or the spec changed: %+v, %v", untouched.Add, err)
+	}
+}
+
+func TestRunResource_EditDispatch(t *testing.T) {
+	if got := runResource([]string{"edit", "example", "product"}); got != 1 {
+		t.Errorf("runResource(edit with no operation) = %d, want 1", got)
 	}
 }
