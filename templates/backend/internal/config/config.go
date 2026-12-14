@@ -21,6 +21,7 @@ type Config struct {
 	DatabaseURL     string        `env:"DATABASE_URL" validate:"required"`
 	RateLimitRPS    float64       `env:"RATE_LIMIT_RPS" envDefault:"20" validate:"gt=0"`
 	RateLimitBurst  int           `env:"RATE_LIMIT_BURST" envDefault:"40" validate:"min=1"`
+	ReadyzCacheTTL  time.Duration `env:"READYZ_CACHE_TTL" envDefault:"5s" validate:"gt=0"`
 	TrustedProxies  []string      `env:"TRUSTED_PROXIES" envSeparator:"," validate:"dive,cidr"`
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -20,6 +21,32 @@ type pinger interface {
 	PingContext(ctx context.Context) error
 }
 
+// cachedPing reuses the last ping result for ttl. The lock is held across
+// the ping, so concurrent probes share one.
+type cachedPing struct {
+	db  pinger
+	ttl time.Duration
+
+	mu        sync.Mutex
+	checkedAt time.Time
+	lastErr   error
+}
+
+func (c *cachedPing) check() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if !c.checkedAt.IsZero() && time.Since(c.checkedAt) < c.ttl {
+		return c.lastErr
+	}
+	// Not the request's context: a disconnecting client must not poison the cache.
+	ctx, cancel := context.WithTimeout(context.Background(), readyzTimeout)
+	defer cancel()
+	c.lastErr = c.db.PingContext(ctx)
+	c.checkedAt = time.Now()
+	return c.lastErr
+}
+
 type readyzOutput struct {
 	Status int
 	Body   struct {
@@ -28,17 +55,15 @@ type readyzOutput struct {
 }
 
 // RegisterReadyz registers the cross-cutting GET /readyz readiness check,
-// which pings db. A failed ping is reported via the output's own Status
-// field, rendering 503, not via the error return.
-func RegisterReadyz(api huma.API, db pinger, logger *slog.Logger) {
+// which pings db at most once per ttl. A failed ping is reported via the
+// output's own Status field, rendering 503, not via the error return.
+func RegisterReadyz(api huma.API, db pinger, ttl time.Duration, logger *slog.Logger) {
 	g := httpx.NewGroup(api, "", "System", logger)
+	ping := &cachedPing{db: db, ttl: ttl}
 
-	httpx.Get(g, "/readyz", "readyz", func(rctx *httpx.Ctx, _ *struct{}) (*readyzOutput, error) {
-		ctx, cancel := context.WithTimeout(rctx, readyzTimeout)
-		defer cancel()
-
+	httpx.Get(g, "/readyz", "readyz", func(_ *httpx.Ctx, _ *struct{}) (*readyzOutput, error) {
 		out := &readyzOutput{}
-		if err := db.PingContext(ctx); err != nil {
+		if err := ping.check(); err != nil {
 			out.Status = http.StatusServiceUnavailable
 			out.Body.Status = "unavailable"
 			return out, nil

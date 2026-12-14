@@ -30,7 +30,7 @@ func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, erro
 	authConfig := api.ProvideAuthConfig()
 	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
-	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, logger)
+	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, cfg, logger)
 	registered, err := example.ProvideRegistration(humaAPI, db, logger)
 	if err != nil {
 		return nil, err
