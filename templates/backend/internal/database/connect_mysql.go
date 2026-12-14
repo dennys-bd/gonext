@@ -32,18 +32,7 @@ func newConnector(_ context.Context, dsn string) (driver.Connector, error) {
 
 // mysqlConfig accepts a mysql:// URL or the driver's native DSN.
 func mysqlConfig(dsn string) (*mysql.Config, error) {
-	native := dsn
-	if strings.HasPrefix(dsn, "mysql://") {
-		u, err := url.Parse(dsn)
-		if err != nil {
-			return nil, fmt.Errorf("parsing database url: %w", err)
-		}
-		native = u.User.String() + "@tcp(" + u.Host + ")" + u.Path
-		if u.RawQuery != "" {
-			native += "?" + u.RawQuery
-		}
-	}
-	cfg, err := mysql.ParseDSN(native)
+	cfg, err := parseMySQLDSN(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("parsing database url: %w", err)
 	}
@@ -51,6 +40,28 @@ func mysqlConfig(dsn string) (*mysql.Config, error) {
 	// RowsAffected counts matched rows, as on Postgres and SQLite, so an
 	// update that changes nothing is not mistaken for a missing row.
 	cfg.ClientFoundRows = true
+	return cfg, nil
+}
+
+func parseMySQLDSN(dsn string) (*mysql.Config, error) {
+	if !strings.HasPrefix(dsn, "mysql://") {
+		return mysql.ParseDSN(dsn)
+	}
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return nil, err
+	}
+	native := "tcp(" + u.Host + ")" + u.Path
+	if u.RawQuery != "" {
+		native += "?" + u.RawQuery
+	}
+	cfg, err := mysql.ParseDSN(native)
+	if err != nil {
+		return nil, err
+	}
+	// The driver's DSN never percent-decodes credentials, so they come from the URL.
+	cfg.User = u.User.Username()
+	cfg.Passwd, _ = u.User.Password()
 	return cfg, nil
 }
 

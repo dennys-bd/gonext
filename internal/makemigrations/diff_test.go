@@ -121,3 +121,22 @@ func TestNewRenamer(t *testing.T) {
 		t.Errorf("malformed --rename: got %v", err)
 	}
 }
+
+func TestDiff_RetypeKeepsNullability(t *testing.T) {
+	s := state(t, dbmigrate.CreateTable("products",
+		dbmigrate.Col("id", dbmigrate.String).PK(),
+		dbmigrate.Col("price", dbmigrate.Int).Nullable(),
+	))
+	models := []Model{{Table: "products", Columns: []dbmigrate.Column{
+		{Name: "id", Type: dbmigrate.String, PrimaryKey: true},
+		{Name: "price", Type: dbmigrate.BigInt, Null: true},
+	}}}
+	cs, err := diff(s, models, never, func(string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`dbmigrate.AlterColumnType("products", dbmigrate.Col("price", dbmigrate.Int).Nullable(), dbmigrate.Col("price", dbmigrate.BigInt).Nullable(), "")`}
+	if got := sources(cs); !reflect.DeepEqual(got, want) {
+		t.Errorf("diff = %q, want %q", got, want)
+	}
+}

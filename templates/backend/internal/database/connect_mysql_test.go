@@ -33,6 +33,10 @@ func TestMySQLConfig(t *testing.T) {
 			t.Errorf("mysqlConfig(%q) = %+v", tt.dsn, cfg)
 		}
 	}
+	cfg, err := mysqlConfig("mysql://app:p%40ss%25w@localhost:3306/app")
+	if err != nil || cfg.Passwd != "p@ss%w" {
+		t.Errorf("percent-encoded password: got %q, %v; want p@ss%%w", cfg.Passwd, err)
+	}
 	if got, err := Name("mysql://app:app@localhost:3306/app_test"); err != nil || got != "app_test" {
 		t.Errorf("Name = %q, %v; want app_test", got, err)
 	}

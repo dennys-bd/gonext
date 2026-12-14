@@ -189,18 +189,25 @@ func pingMySQL(ctx context.Context, dsn string) error {
 // mysqlConfig mirrors the generated project's connect_mysql.go: a mysql://
 // URL or the driver's native DSN.
 func mysqlConfig(dsn string) (*mysql.Config, error) {
-	native := dsn
-	if strings.HasPrefix(dsn, "mysql://") {
-		u, err := url.Parse(dsn)
-		if err != nil {
-			return nil, err
-		}
-		native = u.User.String() + "@tcp(" + u.Host + ")" + u.Path
-		if u.RawQuery != "" {
-			native += "?" + u.RawQuery
-		}
+	if !strings.HasPrefix(dsn, "mysql://") {
+		return mysql.ParseDSN(dsn)
 	}
-	return mysql.ParseDSN(native)
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return nil, err
+	}
+	native := "tcp(" + u.Host + ")" + u.Path
+	if u.RawQuery != "" {
+		native += "?" + u.RawQuery
+	}
+	cfg, err := mysql.ParseDSN(native)
+	if err != nil {
+		return nil, err
+	}
+	// The driver's DSN never percent-decodes credentials, so they come from the URL.
+	cfg.User = u.User.Username()
+	cfg.Passwd, _ = u.User.Password()
+	return cfg, nil
 }
 
 // checkSQLiteFile checks only that the database file's directory exists and

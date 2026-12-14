@@ -158,10 +158,12 @@ func diffTable(b *buckets, t *dbmigrate.Table, m Model, rename Renamer) error {
 			continue
 		}
 		if mc.Type != sc.Type {
-			from := sc
-			from.Name = name
+			// Both sides keep the column's current nullability: MySQL's MODIFY
+			// COLUMN restates it, and makemigrations does not change it.
+			from, to := dbmigrate.Col(name, sc.Type), dbmigrate.Col(name, mc.Type)
+			from.Null, to.Null = sc.Null, sc.Null
 			b.retypes = append(b.retypes, change{
-				src:     "dbmigrate.AlterColumnType(" + q(t.Name) + ", " + colSource(dbmigrate.Col(name, from.Type), false) + ", " + colSource(dbmigrate.Col(name, mc.Type), false) + ", \"\")",
+				src:     "dbmigrate.AlterColumnType(" + q(t.Name) + ", " + colSource(from, false) + ", " + colSource(to, false) + ", \"\")",
 				summary: "alter_" + name + "_in_" + t.Name,
 				sqlite:  fmt.Sprintf("sqlite cannot change a column's type (%s.%s); write that migration by hand", t.Name, name),
 			})

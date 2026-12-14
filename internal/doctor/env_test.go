@@ -238,3 +238,13 @@ func TestCheckDatabase_MalformedURLHidesSecret(t *testing.T) {
 		t.Errorf("error leaks the password: %v", err)
 	}
 }
+
+func TestMySQLConfig_DecodesCredentials(t *testing.T) {
+	cfg, err := mysqlConfig("mysql://app:p%40ss%25w@localhost:3306/app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.User != "app" || cfg.Passwd != "p@ss%w" || cfg.Addr != "localhost:3306" || cfg.DBName != "app" {
+		t.Errorf("mysqlConfig = %+v", cfg)
+	}
+}
