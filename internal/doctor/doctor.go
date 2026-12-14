@@ -1,0 +1,32 @@
+// Package doctor checks that a generated project's setup still matches
+// the guardrails gonext scaffolded into it.
+package doctor
+
+import "context"
+
+// Check is one setup or guardrail verification run against a project root.
+type Check struct {
+	Name string
+	Fix  string
+	Run  func(ctx context.Context, root string) error
+}
+
+// Result is the outcome of one Check; Err is nil when it passed.
+type Result struct {
+	Check Check
+	Err   error
+}
+
+// Checks returns the checks gonext doctor runs, in output order.
+func Checks() []Check {
+	return []Check{}
+}
+
+// RunAll runs every check against root without stopping at a failure.
+func RunAll(ctx context.Context, root string, checks []Check) []Result {
+	results := make([]Result, 0, len(checks))
+	for _, c := range checks {
+		results = append(results, Result{Check: c, Err: c.Run(ctx, root)})
+	}
+	return results
+}
