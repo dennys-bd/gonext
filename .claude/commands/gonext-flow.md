@@ -194,7 +194,7 @@ Route build-error resolution by the area touched:
 | `frontend/` (Next.js/TS/React) | `ecc:react-build-resolver` |
 | Both | run both, independently, in parallel |
 
-Standard validation commands (from `CLAUDE.md` / `make check`):
+Standard validation commands (from `AGENTS.md` / `make check`):
 ```sh
 go build ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
 go vet ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
