@@ -61,8 +61,8 @@ func TestNewEcho_RateLimitsPerClient(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
-	if rec.Code != http.StatusTooManyRequests {
-		t.Errorf("/readyz shares the client's bucket: expected 429, got %d", rec.Code)
+	if rec.Code != http.StatusOK {
+		t.Errorf("/readyz is exempt from the limiter: expected 200, got %d", rec.Code)
 	}
 }
 

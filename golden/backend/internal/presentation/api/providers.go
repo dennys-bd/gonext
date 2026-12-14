@@ -5,6 +5,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/uptrace/bun"
+
+	"golden-app/backend/internal/config"
 )
 
 // HealthzRegistered is a marker wire depends on to sequence RegisterHealthz's
@@ -25,7 +27,7 @@ type ReadyzRegistered struct{}
 // ProvideReadyzRegistration registers /readyz and returns a marker wire can
 // depend on. It takes the concrete *bun.DB, not the unexported pinger
 // interface, so wire.go in package main can wire it up.
-func ProvideReadyzRegistration(api huma.API, db *bun.DB, logger *slog.Logger) ReadyzRegistered {
-	RegisterReadyz(api, db, logger)
+func ProvideReadyzRegistration(api huma.API, db *bun.DB, cfg config.Config, logger *slog.Logger) ReadyzRegistered {
+	RegisterReadyz(api, db, cfg.ReadyzCacheTTL, logger)
 	return ReadyzRegistered{}
 }
