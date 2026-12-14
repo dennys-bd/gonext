@@ -16,7 +16,6 @@ func mustOps(t *testing.T, spec ResourceEditSpec) editOps {
 	return ops
 }
 
-
 func field(name, typ string) resourceField {
 	return resourceField{Name: name, Column: name, Type: fieldTypes[typ]}
 }
@@ -124,4 +123,3 @@ func TestEditMigrationName(t *testing.T) {
 		}
 	}
 }
-

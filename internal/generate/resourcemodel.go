@@ -23,9 +23,9 @@ var resourceNameRE = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 // fieldType is one row of the field grammar: how a token type renders in
 // Go, the migration, Huma tags and the sample literals the generated tests use.
 type fieldType struct {
-	Token, Go, HumaTags, JSONFormat           string
+	Token, Go, HumaTags, JSONFormat string
 	// Op is the dbmigrate.ColumnType name the migration declares.
-	Op string
+	Op                                         string
 	GoSample, GoUpdated, BruSample, BruUpdated string
 	ImportsTime                                bool
 }
