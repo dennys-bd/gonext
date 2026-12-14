@@ -23,6 +23,15 @@ function relay(response: Response) {
   return config.fetch(new Request("http://localhost:8080/users/me"));
 }
 
+function relayPost(body: string) {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
+  const config = createClientConfig({});
+  if (!config.fetch) throw new Error("createClientConfig did not set fetch");
+  return config.fetch(
+    new Request("http://localhost:8080/users/login", { method: "POST", body }),
+  );
+}
+
 function sentRequest(): Request {
   return fetchMock.mock.calls[0][0];
 }
@@ -80,6 +89,19 @@ describe("createClientConfig", () => {
     await relay(new Response(null, { status: 200 }));
 
     expect(sentRequest().headers.get("x-request-id")).toMatch(UUID);
+  });
+
+  it("relays a POST body with the session cookie and request id", async () => {
+    cookieStore.get.mockReturnValue({ name: "session", value: "abc" });
+    incomingHeaders({ "x-request-id": "edge-123" });
+
+    await relayPost('{"email":"a@b.c"}');
+
+    const sent = sentRequest();
+    expect(sent.method).toBe("POST");
+    expect(await sent.text()).toBe('{"email":"a@b.c"}');
+    expect(sent.headers.get("cookie")).toBe("session=abc");
+    expect(sent.headers.get("x-request-id")).toBe("edge-123");
   });
 
   it("replaces an invalid incoming request id", async () => {

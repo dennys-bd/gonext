@@ -21,7 +21,7 @@ describe("onRequestError", () => {
     await onRequestError(
       error,
       {
-        path: "/login",
+        path: "/login?token=secret",
         method: "GET",
         headers: { "x-request-id": "edge-123" },
       },

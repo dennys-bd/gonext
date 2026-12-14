@@ -23,7 +23,8 @@ export const onRequestError: Instrumentation.onRequestError = (
   console.error("request error", {
     request_id: firstValue(request.headers[REQUEST_ID_HEADER]),
     method: request.method,
-    path: request.path,
+    // Query strings can carry secrets (reset tokens, OAuth codes); log the pathname only.
+    path: request.path.split("?")[0],
     route: context.routePath,
     message: error instanceof Error ? error.message : String(error),
     digest: digestOf(error),

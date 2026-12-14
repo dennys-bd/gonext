@@ -80,12 +80,17 @@ export function parseSetCookie(header: string): SessionCookie {
   });
 }
 
-async function withSessionCookie(request: Request): Promise<Request> {
+// Builds every relayed header on one copy, so the request (and its body) is
+// re-created once. A route outside proxy.ts's matcher arrives without an id;
+// requestIdFrom generates one so Go always receives a valid value. Needs a
+// request scope: cookies() and headers() throw outside one.
+async function outboundHeaders(request: Request): Promise<Headers> {
+  const outbound = new Headers(request.headers);
   const session = (await cookies()).get(SESSION_COOKIE);
-  if (!session) return request;
-  const headers = new Headers(request.headers);
-  headers.set("cookie", `${SESSION_COOKIE}=${session.value}`);
-  return new Request(request, { headers });
+  if (session) outbound.set("cookie", `${SESSION_COOKIE}=${session.value}`);
+  const incomingId = (await headers()).get(REQUEST_ID_HEADER);
+  outbound.set(REQUEST_ID_HEADER, requestIdFrom(incomingId));
+  return outbound;
 }
 
 // cookies().set() is only legal inside a server action or route handler;
@@ -106,19 +111,11 @@ async function applySetCookies(response: Response): Promise<void> {
   }
 }
 
-// A route outside proxy.ts's matcher arrives without an id; requestIdFrom
-// generates one so Go always receives a valid value.
-async function withRequestId(request: Request): Promise<Request> {
-  const incoming = (await headers()).get(REQUEST_ID_HEADER);
-  const outbound = new Headers(request.headers);
-  outbound.set(REQUEST_ID_HEADER, requestIdFrom(incoming));
-  return new Request(request, { headers: outbound });
-}
-
 const relayFetch: typeof fetch = async (input, init) => {
-  const request = await withRequestId(
-    await withSessionCookie(new Request(input, init)),
-  );
+  const original = new Request(input, init);
+  const request = new Request(original, {
+    headers: await outboundHeaders(original),
+  });
   const response = await fetch(request);
   await applySetCookies(response);
   return response;
