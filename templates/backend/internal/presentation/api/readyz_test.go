@@ -120,7 +120,7 @@ func TestReadyz_ConcurrentProbesShareOnePing(t *testing.T) {
 
 func TestReadyz_CachedFailureHoldsUntilTTL(t *testing.T) {
 	p := &fakePinger{err: errors.New("connection refused")}
-	api := newReadyzAPI(t, p, 50*time.Millisecond)
+	api := newReadyzAPI(t, p, 500*time.Millisecond)
 
 	if resp := api.Get("/readyz"); resp.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503, got %d", resp.Code)
@@ -130,7 +130,7 @@ func TestReadyz_CachedFailureHoldsUntilTTL(t *testing.T) {
 		t.Fatalf("expected the cached 503 within the TTL, got %d", resp.Code)
 	}
 
-	time.Sleep(80 * time.Millisecond)
+	time.Sleep(600 * time.Millisecond)
 	if resp := api.Get("/readyz"); resp.Code != http.StatusOK {
 		t.Fatalf("expected 200 after the TTL, got %d", resp.Code)
 	}
