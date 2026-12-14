@@ -78,7 +78,7 @@ func TestCopy_AgentFileSets(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dest := t.TempDir()
-			if err := scaffold.Copy(gonext.Templates, "templates", dest, goldenSlug, tt.agents); err != nil {
+			if err := scaffold.Copy(gonext.Templates, "templates", dest, goldenSlug, scaffold.Options{Agents: tt.agents}); err != nil {
 				t.Fatalf("Copy: unexpected error: %v", err)
 			}
 

@@ -25,14 +25,25 @@ const binarySniffLen = 8192
 // embed.FS always reports its entries as read-only.
 const generatedFileMode = 0o644
 
+// Options selects what Copy writes beyond the unconditional template tree.
+type Options struct {
+	Agents   []string
+	Database string // "" means DatabaseDefault
+}
+
 // Copy walks the tree rooted at root within fsys and writes every file to
-// dest, substituting [PROJECT-NAME] with slug in text files. agents selects
-// which agent-tool-owned paths (see agentPaths) get written.
-func Copy(fsys fs.FS, root, dest, slug string, agents []string) error {
-	selected := make(map[string]bool, len(agents))
-	for _, agent := range agents {
+// dest, substituting the [PROJECT-NAME] and [DATABASE…] tokens in text files.
+// opts selects which agent- and database-owned paths get written.
+func Copy(fsys fs.FS, root, dest, slug string, opts Options) error {
+	database := opts.Database
+	if database == "" {
+		database = DatabaseDefault
+	}
+	selected := make(map[string]bool, len(opts.Agents))
+	for _, agent := range opts.Agents {
 		selected[agent] = true
 	}
+	replacer := tokenReplacer(slug, database)
 
 	return fs.WalkDir(fsys, root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -45,7 +56,8 @@ func Copy(fsys fs.FS, root, dest, slug string, agents []string) error {
 		}
 		target := filepath.Join(dest, rel)
 
-		if skipsAgentPath(filepath.ToSlash(rel), selected) {
+		slashRel := filepath.ToSlash(rel)
+		if skipsAgentPath(slashRel, selected) || skipsDatabasePath(slashRel, database) {
 			if d.IsDir() {
 				return fs.SkipDir
 			}
@@ -63,20 +75,20 @@ func Copy(fsys fs.FS, root, dest, slug string, agents []string) error {
 			return nil
 		}
 
-		return copyFile(fsys, path, target, slug)
+		return copyFile(fsys, path, target, replacer)
 	})
 }
 
 // copyFile writes the file at path within fsys to target, substituting
-// the [PROJECT-NAME] token in text files and copying binaries verbatim.
-func copyFile(fsys fs.FS, path, target, slug string) error {
+// tokens in text files and copying binaries verbatim.
+func copyFile(fsys fs.FS, path, target string, replacer *strings.Replacer) error {
 	data, err := fs.ReadFile(fsys, path)
 	if err != nil {
 		return err
 	}
 
 	if !isBinary(data) {
-		data = bytes.ReplaceAll(data, []byte(projectNameToken), []byte(slug))
+		data = []byte(replacer.Replace(string(data)))
 	}
 
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -141,7 +153,7 @@ func AddAgents(fsys fs.FS, root, dest, slug string, agents []string, force bool)
 
 	for _, rel := range files {
 		target := filepath.Join(dest, filepath.FromSlash(rel))
-		if err := copyFile(fsys, path.Join(root, rel), target, slug); err != nil {
+		if err := copyFile(fsys, path.Join(root, rel), target, tokenReplacer(slug, DatabaseDefault)); err != nil {
 			return nil, err
 		}
 	}
