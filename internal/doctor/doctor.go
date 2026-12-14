@@ -30,6 +30,16 @@ func Checks() []Check {
 			Fix:  "add the target to the Makefile or update the file that cites it",
 			Run:  checkMakeTargets,
 		},
+		{
+			Name: "git hooks",
+			Fix:  "make hooks-install",
+			Run:  checkGitHooks,
+		},
+		{
+			Name: "toolchain versions",
+			Fix:  "run through make doctor (mise exec -- gonext doctor), or mise install",
+			Run:  checkToolchain,
+		},
 	}
 }
 

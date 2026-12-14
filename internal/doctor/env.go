@@ -1,0 +1,122 @@
+package doctor
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// runFunc runs name in dir and returns its stdout; overridden in tests.
+var runFunc = func(ctx context.Context, dir, name string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = dir
+	return cmd.Output()
+}
+
+type toolProbe struct {
+	name   string
+	argv   []string
+	prefix string
+}
+
+var toolProbes = []toolProbe{
+	{name: "go", argv: []string{"go", "env", "GOVERSION"}, prefix: "go"},
+	{name: "pnpm", argv: []string{"pnpm", "--version"}},
+}
+
+func checkGitHooks(ctx context.Context, root string) error {
+	out, err := runFunc(ctx, root, "git", "rev-parse", "--git-path", "hooks")
+	if err != nil {
+		return fmt.Errorf("git not found or not a git repository: %w", err)
+	}
+	hooks := strings.TrimSpace(string(out))
+	if !filepath.IsAbs(hooks) {
+		hooks = filepath.Join(root, hooks)
+	}
+	data, err := os.ReadFile(filepath.Join(hooks, "pre-commit"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.New("no pre-commit hook")
+	}
+	if err != nil {
+		return fmt.Errorf("reading pre-commit hook: %w", err)
+	}
+	if !bytes.Contains(data, []byte("lefthook")) {
+		return errors.New("pre-commit hook is not lefthook's")
+	}
+	return nil
+}
+
+func checkToolchain(ctx context.Context, root string) error {
+	pins, err := readToolPins(filepath.Join(root, "mise.toml"))
+	if err != nil {
+		return err
+	}
+	var problems []string
+	for _, p := range toolProbes {
+		pin := pins[p.name]
+		if pin == "" || pin == "latest" {
+			continue
+		}
+		out, err := runFunc(ctx, root, p.argv[0], p.argv[1:]...)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: not runnable (%v)", p.name, err))
+			continue
+		}
+		found := strings.TrimPrefix(strings.TrimSpace(string(out)), p.prefix)
+		if !versionMatches(pin, found) {
+			problems = append(problems, fmt.Sprintf("%s: pinned %s, found %s", p.name, pin, found))
+		}
+	}
+	if len(problems) > 0 {
+		return errors.New(strings.Join(problems, "; "))
+	}
+	return nil
+}
+
+func versionMatches(pin, found string) bool {
+	return found == pin || strings.HasPrefix(found, pin+".")
+}
+
+// readToolPins reads only the [tools] table of mise.toml, line by line:
+// gonext has no TOML dependency and needs nothing else from the file.
+func readToolPins(path string) (map[string]string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("reading mise.toml: %w", err)
+	}
+	defer f.Close()
+
+	pins := map[string]string{}
+	inTools := false
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.HasPrefix(line, "[") {
+			inTools = line == "[tools]"
+			continue
+		}
+		if !inTools {
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		value, _, _ = strings.Cut(value, "#")
+		pins[strings.Trim(strings.TrimSpace(key), `"`)] = strings.Trim(strings.TrimSpace(value), `"`)
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fmt.Errorf("reading mise.toml: %w", err)
+	}
+	return pins, nil
+}
