@@ -19,7 +19,18 @@ type Result struct {
 
 // Checks returns the checks gonext doctor runs, in output order.
 func Checks() []Check {
-	return []Check{}
+	return []Check{
+		{
+			Name: "agent files",
+			Fix:  "restore AGENTS.md, or re-add the pointer with gonext add agent <tool> --force",
+			Run:  checkAgentFiles,
+		},
+		{
+			Name: "make targets",
+			Fix:  "add the target to the Makefile or update the file that cites it",
+			Run:  checkMakeTargets,
+		},
+	}
 }
 
 // RunAll runs every check against root without stopping at a failure.
