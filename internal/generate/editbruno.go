@@ -43,7 +43,7 @@ func editBruno(root, domain string, res resource, ops editOps, conflict bool) (b
 	contents := map[string]string{}
 	var names []string
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".bru") {
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".bru") {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(relDir), e.Name()))

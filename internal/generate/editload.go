@@ -262,10 +262,16 @@ func rowShape(row *types.TypeName) (string, []resourceField, error) {
 		if bun == "" || bun == "id" || bun == "created_at" || bun == "updated_at" {
 			continue
 		}
+		if !sqlNameRE.MatchString(bun) {
+			return "", nil, fmt.Errorf("%s.%s has column %q, not a plain SQL name", row.Name(), f.Name(), bun)
+		}
 		fields = append(fields, fieldFromColumn(bun, f.Name(), types.TypeString(f.Type(), func(p *types.Package) string { return p.Name() })))
 	}
 	if table == "" {
 		return "", nil, fmt.Errorf("%s has no bun:\"table:…\" tag", row.Name())
+	}
+	if !sqlNameRE.MatchString(table) {
+		return "", nil, fmt.Errorf("%s has table %q, not a plain SQL name", row.Name(), table)
 	}
 	return table, fields, nil
 }

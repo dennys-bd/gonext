@@ -117,3 +117,16 @@ func TestApplyFileEdits(t *testing.T) {
 		t.Error("overlapping edits: expected an error")
 	}
 }
+
+func TestResolveResource_RefusesUnsafeTableName(t *testing.T) {
+	root := editProject(t)
+	rewriteFile(t, root, relRepo, `bun:"table:products"`, `bun:"table:../../evil"`)
+	load, err := loadDomain(context.Background(), root, "example", nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = resolveResource(load, "product")
+	if err == nil || !strings.Contains(err.Error(), `table "../../evil", not a plain SQL name`) {
+		t.Errorf("err = %v", err)
+	}
+}
