@@ -44,6 +44,10 @@ SHUTDOWN_TIMEOUT = "10s"
 RATE_LIMIT_RPS = "20"
 RATE_LIMIT_BURST = "40"
 
+# How long /readyz reuses the last database ping result before pinging
+# again. Concurrent probes share one ping.
+# READYZ_CACHE_TTL = "5s"
+
 # Comma-separated CIDRs of the proxies in front of the server. Empty
 # means the TCP peer is the client and X-Forwarded-For is ignored. Set
 # it behind a load balancer, or every request shares the balancer's

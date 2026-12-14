@@ -7,22 +7,47 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 )
 
+const testReadyzTTL = time.Hour
+
+// fakePinger counts pings and returns the current err, after an optional delay.
 type fakePinger struct {
-	err error
+	mu    sync.Mutex
+	err   error
+	delay time.Duration
+	calls atomic.Int32
 }
 
-func (f fakePinger) PingContext(context.Context) error {
+func (f *fakePinger) PingContext(context.Context) error {
+	f.calls.Add(1)
+	time.Sleep(f.delay)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	return f.err
 }
 
-func TestReadyz_OK(t *testing.T) {
+func (f *fakePinger) setErr(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = err
+}
+
+func newReadyzAPI(t *testing.T, p pinger, ttl time.Duration) humatest.TestAPI {
+	t.Helper()
 	_, api := humatest.New(t)
-	RegisterReadyz(api, fakePinger{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	RegisterReadyz(api, p, ttl, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return api
+}
+
+func TestReadyz_OK(t *testing.T) {
+	api := newReadyzAPI(t, &fakePinger{}, testReadyzTTL)
 
 	resp := api.Get("/readyz")
 	if resp.Code != http.StatusOK {
@@ -34,8 +59,7 @@ func TestReadyz_OK(t *testing.T) {
 }
 
 func TestReadyz_Unavailable(t *testing.T) {
-	_, api := humatest.New(t)
-	RegisterReadyz(api, fakePinger{err: errors.New("connection refused")}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	api := newReadyzAPI(t, &fakePinger{err: errors.New("connection refused")}, testReadyzTTL)
 
 	resp := api.Get("/readyz")
 	if resp.Code != http.StatusServiceUnavailable {
@@ -43,5 +67,74 @@ func TestReadyz_Unavailable(t *testing.T) {
 	}
 	if !strings.Contains(resp.Body.String(), `"status":"unavailable"`) {
 		t.Fatalf("unexpected body: %s", resp.Body.String())
+	}
+}
+
+func TestReadyz_PingsOnceWithinTTL(t *testing.T) {
+	p := &fakePinger{}
+	api := newReadyzAPI(t, p, testReadyzTTL)
+
+	for i := 0; i < 5; i++ {
+		if resp := api.Get("/readyz"); resp.Code != http.StatusOK {
+			t.Fatalf("probe %d: expected 200, got %d", i, resp.Code)
+		}
+	}
+	if got := p.calls.Load(); got != 1 {
+		t.Fatalf("expected 1 ping, got %d", got)
+	}
+}
+
+func TestReadyz_PingsAgainAfterTTL(t *testing.T) {
+	p := &fakePinger{}
+	api := newReadyzAPI(t, p, 20*time.Millisecond)
+
+	api.Get("/readyz")
+	time.Sleep(40 * time.Millisecond)
+	api.Get("/readyz")
+
+	if got := p.calls.Load(); got != 2 {
+		t.Fatalf("expected 2 pings, got %d", got)
+	}
+}
+
+func TestReadyz_ConcurrentProbesShareOnePing(t *testing.T) {
+	p := &fakePinger{delay: 50 * time.Millisecond}
+	api := newReadyzAPI(t, p, testReadyzTTL)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if resp := api.Get("/readyz"); resp.Code != http.StatusOK {
+				t.Errorf("expected 200, got %d", resp.Code)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if got := p.calls.Load(); got != 1 {
+		t.Fatalf("expected 1 ping, got %d", got)
+	}
+}
+
+func TestReadyz_CachedFailureHoldsUntilTTL(t *testing.T) {
+	p := &fakePinger{err: errors.New("connection refused")}
+	api := newReadyzAPI(t, p, 50*time.Millisecond)
+
+	if resp := api.Get("/readyz"); resp.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", resp.Code)
+	}
+	p.setErr(nil)
+	if resp := api.Get("/readyz"); resp.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected the cached 503 within the TTL, got %d", resp.Code)
+	}
+
+	time.Sleep(80 * time.Millisecond)
+	if resp := api.Get("/readyz"); resp.Code != http.StatusOK {
+		t.Fatalf("expected 200 after the TTL, got %d", resp.Code)
+	}
+	if got := p.calls.Load(); got != 2 {
+		t.Fatalf("expected 2 pings, got %d", got)
 	}
 }

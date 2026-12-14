@@ -58,6 +58,9 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.RateLimitBurst != 40 {
 		t.Errorf("expected default RateLimitBurst 40, got %d", cfg.RateLimitBurst)
 	}
+	if cfg.ReadyzCacheTTL != 5*time.Second {
+		t.Errorf("expected default ReadyzCacheTTL 5s, got %s", cfg.ReadyzCacheTTL)
+	}
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("expected no default TrustedProxies, got %v", cfg.TrustedProxies)
 	}
@@ -76,6 +79,7 @@ func TestLoad_ValidationErrors(t *testing.T) {
 		{"invalid log format", map[string]string{"LOG_FORMAT": "xml"}},
 		{"non-positive rate limit rps", map[string]string{"RATE_LIMIT_RPS": "0"}},
 		{"zero rate limit burst", map[string]string{"RATE_LIMIT_BURST": "0"}},
+		{"non-positive readyz cache ttl", map[string]string{"READYZ_CACHE_TTL": "0s"}},
 		{"malformed trusted proxy", map[string]string{"TRUSTED_PROXIES": "nope"}},
 		{"one malformed among valid trusted proxies", map[string]string{"TRUSTED_PROXIES": "10.0.0.0/8,nope"}},
 	}
