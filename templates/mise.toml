@@ -48,6 +48,12 @@ RATE_LIMIT_BURST = "40"
 # again. Concurrent probes share one ping.
 # READYZ_CACHE_TTL = "5s"
 
+# How many consecutive database connection failures open the circuit
+# breaker, and how long it then answers 503 before letting one probe
+# through. An open breaker also makes /readyz report not ready.
+# DB_BREAKER_THRESHOLD = "5"
+# DB_BREAKER_OPEN_TIMEOUT = "10s"
+
 # Comma-separated CIDRs of the proxies in front of the server. Empty
 # means the TCP peer is the client and X-Forwarded-For is ignored. Set
 # it behind a load balancer, or every request shares the balancer's
