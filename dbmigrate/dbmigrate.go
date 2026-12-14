@@ -280,6 +280,10 @@ func Register(up, down MigrationFunc, opts ...Option) {
 	if !ok {
 		panic("dbmigrate: could not determine caller file")
 	}
+	register(file, up, down, opts)
+}
+
+func register(file string, up, down MigrationFunc, opts []Option) {
 	m, err := parsePath(file)
 	if err != nil {
 		panic("dbmigrate: " + err.Error())
