@@ -23,6 +23,8 @@ type anchorRun struct {
 	failures []string
 	skipped  map[string]string
 	deleted  map[string][][2]int // per file, the spans removed, for the stale-use check
+	// conflictWired is set when this run declares Err<Name>Conflict.
+	conflictWired bool
 }
 
 func newAnchorRun(load *domainLoad, res resource, ops editOps) *anchorRun {
@@ -37,6 +39,7 @@ func (r *anchorRun) run() {
 	r.testChains()
 	r.testBodies()
 	r.staleUses()
+	r.conflict()
 }
 
 func (r *anchorRun) add(lf *loadedFile, start, end int, text string) {
