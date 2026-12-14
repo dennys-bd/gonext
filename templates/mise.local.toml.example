@@ -8,4 +8,5 @@
 # required: every variable has a working default in mise.toml.
 [env]
 # LOG_LEVEL = "debug"
-# DATABASE_URL = "postgres://app:app@localhost:5433/app?sslmode=disable"
+# Point the server at another database, e.g. one already running on this machine.
+# DATABASE_URL = "[DATABASE-URL]"

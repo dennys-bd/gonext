@@ -4,6 +4,9 @@
 # not a mise tool, so `docker compose` runs bare. See AGENTS.md "Toolchains".
 .PHONY: run build test vet tidy migrate openapi openapi-check smoke lint vulncheck db-up db-down frontend-dev frontend-build frontend-test frontend-lint frontend-typecheck frontend-audit secrets-scan hooks-install doctor
 
+# A SQLite project has no docker-compose.yml: its database is a file under data/.
+HAS_DB_CONTAINER := $(wildcard docker-compose.yml)
+
 run: ## Run the backend server, rebuilding and restarting on change
 	mise exec -- gonext dev
 
@@ -11,9 +14,8 @@ build: ## Build all backend packages
 	mise exec -- go build ./...
 
 test: export MISE_ENV = test
-test: ## Bring up Postgres, migrate the test database (mise.test.toml), run all backend tests
-	@docker compose up -d db; \
-	until docker compose exec -T db pg_isready -U app -d app >/dev/null 2>&1; do sleep 1; done; \
+test: ## Start the database container if any, migrate the test database (mise.test.toml), run all backend tests
+	@$(if $(HAS_DB_CONTAINER),docker compose up -d --wait db &&) \
 	$(MAKE) migrate && \
 	mise exec -- go test -race ./...
 
@@ -38,18 +40,25 @@ secrets-scan: ## Scan the full repo (working tree + history) for leaked secrets
 tidy: ## Tidy go.mod and go.sum
 	mise exec -- go mod tidy
 
-db-up: ## Start local Postgres via docker compose
-	docker compose up -d
+db-up: ## Start the local database container (a SQLite project has none)
+ifneq ($(HAS_DB_CONTAINER),)
+	docker compose up -d --wait
+else
+	@echo "SQLite needs no database container"
+endif
 
-db-down: ## Stop local Postgres
+db-down: ## Stop the local database container (a SQLite project has none)
+ifneq ($(HAS_DB_CONTAINER),)
 	docker compose down
+else
+	@echo "SQLite needs no database container"
+endif
 
-migrate: ## Apply pending migrations to the local Postgres
+migrate: ## Apply pending migrations to the local database
 	mise exec -- gonext migrate
 
-smoke: ## Migrate the local Postgres, build/run the server, run the Bruno collection against it, then stop the server
-	@docker compose up -d db; \
-	until docker compose exec -T db pg_isready -U app -d app >/dev/null 2>&1; do sleep 1; done; \
+smoke: ## Migrate the local database, build/run the server, run the Bruno collection against it, then stop the server
+	@$(if $(HAS_DB_CONTAINER),docker compose up -d --wait db &&) \
 	$(MAKE) migrate && \
 	mise exec -- go build -o /tmp/backend-smoke-server ./backend || exit 1; \
 	mise exec -- sh -c '\

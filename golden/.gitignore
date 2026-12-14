@@ -50,3 +50,8 @@ mise.local.toml
 
 # OS cruft
 .DS_Store
+
+# SQLite databases (a sqlite project keeps them under data/)
+data/*.db
+data/*.db-wal
+data/*.db-shm

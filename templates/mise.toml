@@ -61,6 +61,6 @@ RATE_LIMIT_BURST = "40"
 # startup: it would let every client choose its own address.
 TRUSTED_PROXIES = ""
 
-# Postgres connection string for the running server. Matches the
-# credentials docker-compose.yml's `db` service creates.
-DATABASE_URL = "postgres://app:app@localhost:5432/app?sslmode=disable"
+# Database connection string for the running server. For Postgres and MySQL
+# it matches the credentials the `db` service in docker/ creates.
+DATABASE_URL = "[DATABASE-URL]"

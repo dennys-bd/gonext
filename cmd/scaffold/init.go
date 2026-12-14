@@ -124,7 +124,11 @@ func runInit(args []string) int {
 	fmt.Println("Next steps:")
 	fmt.Println("  cd", dest)
 	fmt.Println("  mise install")
-	fmt.Println("  make db-up && make migrate")
+	if database == "sqlite" {
+		fmt.Println("  make migrate")
+	} else {
+		fmt.Println("  make db-up && make migrate")
+	}
 	fmt.Println("  make hooks-install")
 
 	return 0

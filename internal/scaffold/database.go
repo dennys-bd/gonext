@@ -16,6 +16,8 @@ const DatabaseDefault = "postgres"
 var databasePaths = map[string][]string{
 	"docker-compose.yml": {"postgres", "mysql"},
 	"docker/postgres":    {"postgres"},
+	"docker/mysql":       {"mysql"},
+	"data":               {"sqlite"},
 
 	"backend/internal/database/connect_postgres.go":      {"postgres"},
 	"backend/internal/database/connect_postgres_test.go": {"postgres"},
