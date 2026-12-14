@@ -36,6 +36,11 @@ func Checks() []Check {
 			Run:  checkGitHooks,
 		},
 		{
+			Name: "database",
+			Fix:  "run through make doctor (mise exec -- gonext doctor); if it still fails, make db-up",
+			Run:  checkDatabase,
+		},
+		{
 			Name: "toolchain versions",
 			Fix:  "run through make doctor (mise exec -- gonext doctor), or mise install",
 			Run:  checkToolchain,

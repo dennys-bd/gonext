@@ -3,9 +3,11 @@ package doctor
 import (
 	"context"
 	"errors"
+	"net"
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 type fakeOutput struct {
@@ -154,4 +156,27 @@ func TestCheckToolchain(t *testing.T) {
 func TestCheckToolchain_MissingMiseToml(t *testing.T) {
 	fakeRun(t, map[string]fakeOutput{})
 	assertErr(t, checkToolchain(context.Background(), t.TempDir()), "reading mise.toml")
+}
+
+func TestCheckDatabase_Unset(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	assertErr(t, checkDatabase(context.Background(), t.TempDir()), "DATABASE_URL is not set")
+}
+
+func TestCheckDatabase_Unreachable(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	t.Setenv("DATABASE_URL", "postgres://u:p@"+addr+"/db?sslmode=disable")
+
+	start := time.Now()
+	err = checkDatabase(context.Background(), t.TempDir())
+
+	assertErr(t, err, "DATABASE_URL")
+	if elapsed := time.Since(start); elapsed > dbPingTimeout+time.Second {
+		t.Errorf("checkDatabase took %v, want at most about %v", elapsed, dbPingTimeout)
+	}
 }

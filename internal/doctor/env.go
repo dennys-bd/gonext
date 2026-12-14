@@ -11,6 +11,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // runFunc runs name in dir and returns its stdout; overridden in tests.
@@ -119,4 +122,25 @@ func readToolPins(path string) (map[string]string, error) {
 		return nil, fmt.Errorf("reading mise.toml: %w", err)
 	}
 	return pins, nil
+}
+
+const dbPingTimeout = 3 * time.Second
+
+func checkDatabase(ctx context.Context, _ string) error {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		return errors.New("DATABASE_URL is not set")
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
+	defer cancel()
+
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("connecting to DATABASE_URL: %w", err)
+	}
+	defer conn.Close(context.Background())
+	if err := conn.Ping(ctx); err != nil {
+		return fmt.Errorf("pinging DATABASE_URL: %w", err)
+	}
+	return nil
 }
