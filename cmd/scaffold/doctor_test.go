@@ -52,3 +52,20 @@ func TestPrintReport_AllPassNoSummary(t *testing.T) {
 		t.Errorf("printReport failed = %d, want 0", failed)
 	}
 }
+
+func TestPrintReport_IndentsMultiLineErrors(t *testing.T) {
+	results := []doctor.Result{
+		{Check: doctor.Check{Name: "generated code", Fix: "gonext generate"}, Err: errors.Join(errors.New("wire stale"), errors.New("openapi stale"))},
+	}
+	var buf bytes.Buffer
+
+	printReport(&buf, results)
+
+	want := "FAIL generated code: wire stale\n" +
+		"     openapi stale\n" +
+		"     fix: gonext generate\n" +
+		"1 of 1 checks failed\n"
+	if got := buf.String(); got != want {
+		t.Errorf("printReport output =\n%s\nwant\n%s", got, want)
+	}
+}

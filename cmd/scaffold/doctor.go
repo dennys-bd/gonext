@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/dennys-bd/gonext/internal/doctor"
 	"github.com/dennys-bd/gonext/internal/project"
 )
 
 const doctorUsage = "usage: gonext doctor"
+
+// reportIndent aligns a failure's continuation lines under its name.
+const reportIndent = "     "
 
 // runDoctor implements `gonext doctor` for the generated project in the
 // current directory, returning 1 when any check failed.
@@ -48,8 +52,9 @@ func printReport(w io.Writer, results []doctor.Result) int {
 			continue
 		}
 		failed++
-		fmt.Fprintf(w, "FAIL %s: %v\n", r.Check.Name, r.Err)
-		fmt.Fprintf(w, "     fix: %s\n", r.Check.Fix)
+		detail := strings.ReplaceAll(r.Err.Error(), "\n", "\n"+reportIndent)
+		fmt.Fprintf(w, "FAIL %s: %s\n", r.Check.Name, detail)
+		fmt.Fprintf(w, "%sfix: %s\n", reportIndent, r.Check.Fix)
 	}
 	if failed > 0 {
 		fmt.Fprintf(w, "%d of %d checks failed\n", failed, len(results))
