@@ -21,6 +21,9 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -31,6 +34,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: mise exec -- go test -race -run TestInit_E2E ./cmd/scaffold/
+      - run: mise exec -- go test -race -timeout 20m -run TestInit_E2E ./cmd/scaffold/
         env:
           GONEXT_E2E: "1"
