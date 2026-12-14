@@ -16,7 +16,7 @@ agent, or command — this file only sequences them and decides routing
 - a GitHub issue/PR link the user pastes in (they bring the link; this
   command never guesses or searches one up);
 - **a path to an existing spec file** (typically
-  `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`).
+  `docs/gonext/specs/YYYY-MM-DD-<topic>-design.md`).
 
 If empty, ask what to work on.
 
@@ -42,11 +42,11 @@ or proceed with a stated assumption.
 **Ready** means the spec is approved (see *Board status*), so an issue in
 that column must have one. Find it in this order:
 
-1. **The issue's comments.** Look for the `spec: docs/superpowers/specs/<file>.md`
+1. **The issue's comments.** Look for the `spec: docs/gonext/specs/<file>.md`
    comment the spec convention posts (`issue_read` with `get_comments`).
    That pointer wins over anything inferred.
 2. **Filename match.** Failing a comment, glob
-   `docs/superpowers/specs/*-design.md` and match the topic slug against the
+   `docs/gonext/specs/*-design.md` and match the topic slug against the
    issue title (and the current branch name, if one already exists for this
    work). Accept a match only if it is unambiguous.
 
@@ -142,12 +142,12 @@ superpowers is in scope for this repo**, nothing else from that plugin.
 - Classify spike / bounded / architectural per that skill's rules.
 - All questions, approach trade-offs, and design go through chat with the
   user — this is the one stage the user actively drives.
-- Architectural path writes `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+- Architectural path writes `docs/gonext/specs/YYYY-MM-DD-<topic>-design.md`
   (matches this repo's existing spec tree — do not redirect specs to the
   GitHub project board; the board tracks status, not content). That tree is
   gitignored, so the file is **not** committed.
 - Once the spec file is written, comment its path on the tracked issue
-  (`spec: docs/superpowers/specs/<file>.md`) via the GitHub MCP connection,
+  (`spec: docs/gonext/specs/<file>.md`) via the GitHub MCP connection,
   so the issue carries a pointer to where the design lives. The path is a
   local breadcrumb, not a link anyone else can open — that is understood
   and intended.
@@ -159,8 +159,8 @@ superpowers is in scope for this repo**, nothing else from that plugin.
 ## Stage 2 — Plan
 
 Use ECC's `/plan` command (or the `ecc:planner` agent directly for complex
-architecture) to produce `.claude/plans/<topic>.plan.md`, following this
-repo's existing plan format (see `.claude/plans/backend-live-reload.plan.md`
+architecture) to produce `docs/gonext/plans/<topic>.plan.md`, following this
+repo's existing plan format (see `docs/gonext/plans/backend-live-reload.plan.md`
 for the convention: Summary, Patterns to Mirror, Files to Change, Tasks,
 Risks) — `/plan`'s own PRD-artifact output structure is compatible with
 this; use the repo's existing headings when they diverge.
