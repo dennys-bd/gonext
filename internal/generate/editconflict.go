@@ -214,6 +214,9 @@ func (r *anchorRun) conflictTest(sentinel string) {
 			if !ok || fd.Name.Name != builder {
 				continue
 			}
+			if fd.Body == nil || len(fd.Body.List) == 0 {
+				continue
+			}
 			if ret, ok := fd.Body.List[len(fd.Body.List)-1].(*ast.ReturnStmt); ok && len(vary) > 0 {
 				start := r.load.off(ret.Pos())
 				r.add(lf, start, start+len("return "), "row := ")

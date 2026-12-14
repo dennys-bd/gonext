@@ -24,6 +24,10 @@ func editOperations(table string, ops editOps) []string {
 	var out []string
 	t := q(table)
 	for _, name := range ops.dropConstraint {
+		if isUniqueKey(name) {
+			out = append(out, "dbmigrate.DropIndex("+t+", "+q(name)+", true)")
+			continue
+		}
 		out = append(out, "dbmigrate.DropConstraint("+t+", "+q(name)+")")
 	}
 	for _, name := range ops.dropIndex {
@@ -127,7 +131,7 @@ func checkDialect(database, table string, ops editOps) error {
 		if len(ops.retypes) > 0 {
 			return fmt.Errorf("sqlite cannot change a column's type (%s.%s); write that migration by hand", table, ops.retypes[0].to.Column)
 		}
-		if len(ops.checks)+len(ops.refs)+len(ops.dropConstraint) > 0 {
+		if len(ops.checks)+len(ops.refs)+countConstraints(ops.dropConstraint) > 0 {
 			return fmt.Errorf("sqlite cannot add or drop constraints on an existing table (%s); write that migration by hand", table)
 		}
 	case "mysql":
@@ -138,4 +142,18 @@ func checkDialect(database, table string, ops editOps) error {
 		}
 	}
 	return nil
+}
+
+// isUniqueKey reports whether name is one of gonext's unique keys, which
+// --unique creates as a unique index, not a table constraint.
+func isUniqueKey(name string) bool { return strings.HasSuffix(name, "_key") }
+
+func countConstraints(names []string) int {
+	n := 0
+	for _, name := range names {
+		if !isUniqueKey(name) {
+			n++
+		}
+	}
+	return n
 }

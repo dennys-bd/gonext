@@ -123,3 +123,17 @@ func TestEditMigrationName(t *testing.T) {
 		}
 	}
 }
+
+func TestEditOperations_DropUniqueKeyIsAnIndex(t *testing.T) {
+	ops := editOps{dropConstraint: []string{"products_sku_key", "products_price_check"}}
+	want := []string{
+		`dbmigrate.DropIndex("products", "products_sku_key", true)`,
+		`dbmigrate.DropConstraint("products", "products_price_check")`,
+	}
+	if got := editOperations("products", ops); !reflect.DeepEqual(got, want) {
+		t.Errorf("editOperations = %q, want %q", got, want)
+	}
+	if err := checkDialect("sqlite", "products", editOps{dropConstraint: []string{"products_sku_key"}}); err != nil {
+		t.Errorf("sqlite dropping a unique key: %v", err)
+	}
+}
