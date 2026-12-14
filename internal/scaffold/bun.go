@@ -1,7 +1,7 @@
 package scaffold
 
 import (
-	"fmt"
+	"errors"
 	"strings"
 )
 
@@ -23,5 +23,5 @@ func BunPins(modGraph string) ([]string, error) {
 			}, nil
 		}
 	}
-	return nil, fmt.Errorf("finding gonext's Bun requirement in the module graph: not found")
+	return nil, errors.New("the module graph shows no gonext requirement on Bun")
 }

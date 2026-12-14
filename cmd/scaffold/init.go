@@ -170,14 +170,12 @@ func copyLocalConfig(dest string) error {
 	return os.WriteFile(filepath.Join(dest, localConfig), data, 0o600)
 }
 
-// pinGonextModule ties the project to the gonext this CLI was built from
-// before `go mod tidy` gets a chance to resolve something newer.
-// go mod tidy resolves Bun modules gonext does not require (pgdialect) at
-// their latest release, which can bump Bun past the version gonext is tested
-// against; this pulls them back to gonext's Bun.
+// pinBun pulls Bun back to gonext's version: go mod tidy resolves pgdialect,
+// which gonext does not require, at its latest release, bumping Bun with it.
 func pinBun(ctx context.Context, dest string) error {
 	cmd := exec.CommandContext(ctx, "go", "mod", "graph")
 	cmd.Dir = dest
+	cmd.Stderr = os.Stderr
 	graph, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("go mod graph: %w", err)
@@ -189,6 +187,8 @@ func pinBun(ctx context.Context, dest string) error {
 	return xexec.Run(ctx, dest, "go", append([]string{"get"}, pins...)...)
 }
 
+// pinGonextModule ties the project to the gonext this CLI was built from
+// before `go mod tidy` gets a chance to resolve something newer.
 func pinGonextModule(dest string) error {
 	editArgs, err := scaffold.ModuleEdit(dest)
 	if err != nil {
