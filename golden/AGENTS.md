@@ -93,6 +93,10 @@ Step 3 is why returning a bare error is safe, and it is not optional: Huma rende
 
 `httpx.Register` remains available as the escape hatch for anything the group does not model; it takes a full `huma.Operation` and applies no error policy, so such a handler must return its own `huma.ErrorNNN`.
 
+### Logging
+
+Inside a request, log with slog's `*Context` methods and pass the request context: `logger.ErrorContext(ctx, "loading order", "error", err)`, never `logger.Error(...)`. The logger adds the request's `request_id` (the `X-Request-ID` on the response) from that context, so a line logged without it cannot be matched to its access line.
+
 ### Security
 
 An operation declares what it needs through `httpx.Secured`; the auth middleware enforces that before the handler runs, and injects the identity:

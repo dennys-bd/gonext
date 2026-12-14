@@ -21,13 +21,14 @@ func NewLoggingMiddleware(logger *slog.Logger) echo.MiddlewareFunc {
 				"path", c.Path(),
 				"status", status,
 				"duration", time.Since(start).String(),
-				"request_id", c.Response().Header().Get(echo.HeaderXRequestID),
 			}
 
+			// request_id comes from the context, added by logging.ContextHandler.
+			ctx := c.Request().Context()
 			if status >= 500 || err != nil {
-				logger.Error("request", attrs...)
+				logger.ErrorContext(ctx, "request", attrs...)
 			} else {
-				logger.Info("request", attrs...)
+				logger.InfoContext(ctx, "request", attrs...)
 			}
 
 			return err

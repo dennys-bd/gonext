@@ -27,7 +27,10 @@ func NewEcho(logger *slog.Logger, cfg config.Config) (*echo.Echo, error) {
 	e := echo.New()
 	e.IPExtractor = extractor
 	e.Use(middleware.Recover())
-	e.Use(middleware.RequestID())
+	e.Use(dropInvalidRequestID)
+	e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
+		RequestIDHandler: attachRequestID,
+	}))
 	e.Use(NewLoggingMiddleware(logger))
 	e.Use(security.Headers(security.HeadersConfig{
 		HSTS:    !config.IsRelaxedEnv(cfg.Env),
