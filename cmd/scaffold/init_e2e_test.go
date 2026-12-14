@@ -78,6 +78,10 @@ func TestInit_E2E(t *testing.T) {
 		t.Fatalf("runResourceCreate(example product title:string price:int): expected exit code 0, got %d", code)
 	}
 
+	if code := runResourceEdit([]string{"example", "product", "--add", "sku:string=unknown", "--rename", "title=name", "--retype", "price:int64", "--unique", "sku", "--index", "name"}); code != 0 {
+		t.Fatalf("runResourceEdit(example product --add sku:string=unknown --rename title=name --retype price:int64 --unique sku --index name): expected exit code 0, got %d", code)
+	}
+
 	backendDir := filepath.Join(dest, "backend")
 
 	vetCmd := exec.Command("go", "vet", "./...")
