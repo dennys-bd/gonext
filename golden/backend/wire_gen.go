@@ -42,7 +42,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	authConfig := api.ProvideAuthConfig()
 	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
-	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, configConfig, logger)
+	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, breaker, configConfig, logger)
 	registered, err := example.ProvideRegistration(humaAPI, db, logger)
 	if err != nil {
 		cleanup()

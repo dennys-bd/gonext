@@ -10,6 +10,7 @@ import (
 
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
+	"golden-app/backend/internal/database"
 	"golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users"
 )
@@ -19,6 +20,7 @@ import (
 // repositories. Run `gonext generate` after editing the provider list below.
 func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, error) {
 	wire.Build(
+		database.ProvideBreaker,
 		api.ProvideAuthConfig,
 		users.ProvideSessionIssuer,
 		users.ProvideResolver,

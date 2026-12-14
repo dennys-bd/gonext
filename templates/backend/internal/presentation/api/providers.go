@@ -7,6 +7,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"[PROJECT-NAME]/backend/internal/config"
+	"[PROJECT-NAME]/backend/internal/database"
 )
 
 // HealthzRegistered is a marker wire depends on to sequence RegisterHealthz's
@@ -25,9 +26,9 @@ func ProvideHealthzRegistration(api huma.API, logger *slog.Logger) HealthzRegist
 type ReadyzRegistered struct{}
 
 // ProvideReadyzRegistration registers /readyz and returns a marker wire can
-// depend on. It takes the concrete *bun.DB, not the unexported pinger
-// interface, so wire.go in package main can wire it up.
-func ProvideReadyzRegistration(api huma.API, db *bun.DB, cfg config.Config, logger *slog.Logger) ReadyzRegistered {
-	RegisterReadyz(api, db, cfg.ReadyzCacheTTL, logger)
+// depend on. It takes the concrete *bun.DB and *database.Breaker, not the
+// unexported interfaces, so wire.go in package main can wire it up.
+func ProvideReadyzRegistration(api huma.API, db *bun.DB, b *database.Breaker, cfg config.Config, logger *slog.Logger) ReadyzRegistered {
+	RegisterReadyz(api, db, b, cfg.ReadyzCacheTTL, logger)
 	return ReadyzRegistered{}
 }
