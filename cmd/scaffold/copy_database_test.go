@@ -16,9 +16,9 @@ func TestCopy_DatabaseOwnership(t *testing.T) {
 		database      string
 		present, gone []string
 	}{
-		{"postgres", []string{"docker-compose.yml", "docker/postgres"}, nil},
-		{"mysql", []string{"docker-compose.yml"}, []string{"docker/postgres"}},
-		{"sqlite", nil, []string{"docker-compose.yml", "docker/postgres"}},
+		{"postgres", []string{"docker-compose.yml", "docker/postgres", "backend/internal/database/connect_postgres.go"}, []string{"backend/internal/database/connect_mysql.go", "backend/internal/database/connect_sqlite.go"}},
+		{"mysql", []string{"docker-compose.yml", "backend/internal/database/connect_mysql.go"}, []string{"docker/postgres", "backend/internal/database/connect_postgres.go", "backend/internal/database/connect_sqlite.go"}},
+		{"sqlite", []string{"backend/internal/database/connect_sqlite.go"}, []string{"docker-compose.yml", "docker/postgres", "backend/internal/database/connect_postgres.go", "backend/internal/database/connect_mysql.go"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.database, func(t *testing.T) {

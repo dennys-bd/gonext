@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -17,7 +16,7 @@ import (
 	"[PROJECT-NAME]/backend/internal/database"
 )
 
-// DSN returns DATABASE_URL for a test that needs a real Postgres. It skips
+// DSN returns DATABASE_URL for a test that needs a real database. It skips
 // t unless ENV is test, so a bare `go test` in a dev shell never touches the
 // dev database, and fails t if the database name does not end in _test.
 func DSN(t *testing.T) string {
@@ -32,7 +31,7 @@ func DSN(t *testing.T) string {
 	}
 	// A DATABASE_URL override in mise.local.toml wins over mise.test.toml
 	// too, so ENV alone cannot prove this is not someone's dev database.
-	if u, err := url.Parse(dsn); err != nil || !strings.HasSuffix(u.Path, "_test") {
+	if name, err := database.Name(dsn); err != nil || !strings.HasSuffix(name, "_test") {
 		t.Fatalf("DATABASE_URL must name a database ending in _test under ENV=test, got %q", dsn)
 	}
 	return dsn

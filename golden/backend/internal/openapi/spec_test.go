@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/pgdialect"
 
 	"golden-app/backend/internal/config"
+	"golden-app/backend/internal/database"
 	"golden-app/backend/internal/openapi"
 )
 
@@ -44,7 +44,7 @@ func render(t *testing.T) []byte {
 	t.Helper()
 	cfg := config.Config{Env: "prod", Port: 8080, LogLevel: "info", LogFormat: "json", ShutdownTimeout: 10 * time.Second, RateLimitRPS: 20, RateLimitBurst: 40}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	db := bun.NewDB(sql.OpenDB(offlineConnector{}), pgdialect.New())
+	db := bun.NewDB(sql.OpenDB(offlineConnector{}), database.Dialect())
 
 	spec, err := openapi.Initialize(cfg, logger, db)
 	if err != nil {

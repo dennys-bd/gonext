@@ -16,6 +16,13 @@ const DatabaseDefault = "postgres"
 var databasePaths = map[string][]string{
 	"docker-compose.yml": {"postgres", "mysql"},
 	"docker/postgres":    {"postgres"},
+
+	"backend/internal/database/connect_postgres.go":      {"postgres"},
+	"backend/internal/database/connect_postgres_test.go": {"postgres"},
+	"backend/internal/database/connect_mysql.go":         {"mysql"},
+	"backend/internal/database/connect_mysql_test.go":    {"mysql"},
+	"backend/internal/database/connect_sqlite.go":        {"sqlite"},
+	"backend/internal/database/connect_sqlite_test.go":   {"sqlite"},
 }
 
 const sqlitePragmas = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_txlock=immediate"
