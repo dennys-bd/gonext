@@ -78,3 +78,24 @@ func TestService_CallWithoutFieldArguments(t *testing.T) {
 		t.Fatalf("err = %v, want %q", err, want)
 	}
 }
+
+func TestService_ReplaceLastArgumentOfMultilineCall(t *testing.T) {
+	root := editProject(t)
+	rewriteFile(t, root, relPres, "h.svc.CreateProduct(ctx, in.Body.Title, in.Body.Price)", "h.svc.CreateProduct(ctx,\n\t\tin.Body.Title,\n\t\tin.Body.Price,\n\t)")
+	spec := ResourceEditSpec{
+		Add:    []FieldAdd{{Name: "sku", Type: "string", Initial: "x", HasInitial: true}},
+		Remove: []FieldRemove{{Name: "price", DownInitial: "0", HasDownInitial: true}},
+	}
+	files, _, err := anchorEdit(t, root, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, files, relPres, "in.Body.Title, in.Body.Sku,\n")
+	overlay, err := anchorOverlay(t, root, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadDomain(context.Background(), root, "example", overlay, true); err != nil {
+		t.Fatalf("edited domain does not type-check: %v", err)
+	}
+}

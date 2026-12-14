@@ -114,24 +114,20 @@ func (r *anchorRun) calls(fn *types.Func, params []svcParam) {
 		for i, a := range call.Args {
 			args[i] = a
 		}
+		var removed []int
+		for _, rm := range r.ops.removes {
+			if i := index(rm.field.Camel); i >= 0 && i < len(call.Args) {
+				removed = append(removed, i)
+			}
+		}
 		for _, a := range r.ops.adds {
 			value, ok := r.argValue(lf, call, a.field, updated)
 			if !ok {
 				r.fail(lf, "cannot tell what to pass for "+a.field.Camel+" to "+fn.Name()+" in "+funcName(fd))
 				continue
 			}
-			at := r.load.off(call.Rparen)
-			if len(call.Args) > 0 {
-				at = r.load.off(call.Args[len(call.Args)-1].End())
-				value = ", " + value
-			}
-			r.add(lf, at, at, value)
-		}
-		var removed []int
-		for _, rm := range r.ops.removes {
-			if i := index(rm.field.Camel); i >= 0 && i < len(call.Args) {
-				removed = append(removed, i)
-			}
+			at, sep := r.appendAt(args, removed, call.Rparen)
+			r.add(lf, at, at, sep+value)
 		}
 		r.deleteItems(lf, args, removed)
 		for _, rt := range r.ops.retypes {

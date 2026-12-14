@@ -148,6 +148,18 @@ func (r *anchorRun) deleteItems(lf *loadedFile, list []ast.Node, idxs []int) {
 	}
 }
 
+// appendAt is where a new item goes at the end of list: after the last
+// item this run keeps, since a removed item's end may sit inside the span
+// that deletes it; before rparen when none is kept.
+func (r *anchorRun) appendAt(list []ast.Node, removed []int, rparen token.Pos) (int, string) {
+	for i := len(list) - 1; i >= 0; i-- {
+		if !slices.Contains(removed, i) {
+			return r.load.off(list[i].End()), ", "
+		}
+	}
+	return r.load.off(rparen), ""
+}
+
 // adjacentRuns groups idxs into sorted [first, last] runs of consecutive indices.
 func adjacentRuns(idxs []int) [][2]int {
 	sorted := slices.Compact(slices.Sorted(slices.Values(idxs)))
@@ -513,24 +525,20 @@ func (r *anchorRun) columns() {
 			byValue[lit.Value] = i
 		}
 	}
+	var removed []int
+	for _, rm := range r.ops.removes {
+		if i, ok := byValue[strconv.Quote(rm.field.Column)]; ok {
+			removed = append(removed, i)
+		}
+	}
 	for _, a := range r.ops.adds {
 		col := strconv.Quote(a.field.Column)
 		if i, ok := byValue[`"updated_at"`]; ok {
 			at := r.load.off(call.Args[i].Pos())
 			r.add(lf, at, at, col+", ")
 		} else {
-			at := r.load.off(call.Rparen)
-			if len(call.Args) > 0 {
-				at = r.load.off(call.Args[len(call.Args)-1].End())
-				col = ", " + col
-			}
-			r.add(lf, at, at, col)
-		}
-	}
-	var removed []int
-	for _, rm := range r.ops.removes {
-		if i, ok := byValue[strconv.Quote(rm.field.Column)]; ok {
-			removed = append(removed, i)
+			at, sep := r.appendAt(args, removed, call.Rparen)
+			r.add(lf, at, at, sep+col)
 		}
 	}
 	r.deleteItems(lf, args, removed)
