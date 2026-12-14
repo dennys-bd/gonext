@@ -34,6 +34,9 @@ func (r *anchorRun) run() {
 	r.literals()
 	r.columns()
 	r.service()
+	r.testChains()
+	r.testBodies()
+	r.staleUses()
 }
 
 func (r *anchorRun) add(lf *loadedFile, start, end int, text string) {
