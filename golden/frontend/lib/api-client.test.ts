@@ -1,11 +1,20 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClientConfig } from "./api-client";
 
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
 
 const cookieStore = { get: vi.fn(), set: vi.fn() };
 const fetchMock = vi.fn();
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+function incomingHeaders(init: Record<string, string>) {
+  vi.mocked(headers).mockResolvedValue(
+    new Headers(init) as unknown as Awaited<ReturnType<typeof headers>>,
+  );
+}
 
 function relay(response: Response) {
   fetchMock.mockResolvedValueOnce(response);
@@ -14,12 +23,22 @@ function relay(response: Response) {
   return config.fetch(new Request("http://localhost:8080/users/me"));
 }
 
+function relayPost(body: string) {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
+  const config = createClientConfig({});
+  if (!config.fetch) throw new Error("createClientConfig did not set fetch");
+  return config.fetch(
+    new Request("http://localhost:8080/users/login", { method: "POST", body }),
+  );
+}
+
 function sentRequest(): Request {
   return fetchMock.mock.calls[0][0];
 }
 
 describe("createClientConfig", () => {
   beforeEach(() => {
+    incomingHeaders({});
     vi.mocked(cookies).mockResolvedValue(
       cookieStore as unknown as Awaited<ReturnType<typeof cookies>>,
     );
@@ -56,6 +75,41 @@ describe("createClientConfig", () => {
     await relay(new Response(null, { status: 200 }));
 
     expect(sentRequest().headers.get("cookie")).toBeNull();
+  });
+
+  it("forwards the request id the proxy assigned", async () => {
+    incomingHeaders({ "x-request-id": "edge-123" });
+
+    await relay(new Response(null, { status: 200 }));
+
+    expect(sentRequest().headers.get("x-request-id")).toBe("edge-123");
+  });
+
+  it("sends a generated request id when none was assigned", async () => {
+    await relay(new Response(null, { status: 200 }));
+
+    expect(sentRequest().headers.get("x-request-id")).toMatch(UUID);
+  });
+
+  it("relays a POST body with the session cookie and request id", async () => {
+    cookieStore.get.mockReturnValue({ name: "session", value: "abc" });
+    incomingHeaders({ "x-request-id": "edge-123" });
+
+    await relayPost('{"email":"a@b.c"}');
+
+    const sent = sentRequest();
+    expect(sent.method).toBe("POST");
+    expect(await sent.text()).toBe('{"email":"a@b.c"}');
+    expect(sent.headers.get("cookie")).toBe("session=abc");
+    expect(sent.headers.get("x-request-id")).toBe("edge-123");
+  });
+
+  it("replaces an invalid incoming request id", async () => {
+    incomingHeaders({ "x-request-id": "bad id" });
+
+    await relay(new Response(null, { status: 200 }));
+
+    expect(sentRequest().headers.get("x-request-id")).toMatch(UUID);
   });
 
   it("applies a Set-Cookie from the backend with its attributes preserved", async () => {

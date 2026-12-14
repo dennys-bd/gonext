@@ -4,13 +4,15 @@
 // `next/headers` makes any client-component import a build error.
 //
 // Every call goes through Next's server, so the browser never talks to Go
-// directly. This module relays identity across that hop:
+// directly. This module relays identity and correlation across that hop:
 //   - outbound: the browser's session cookie is copied onto the request to Go;
+//   - outbound: the request id proxy.ts assigned is sent as X-Request-ID;
 //   - inbound:  any Set-Cookie from Go is applied to the Next response.
 // Cookie attributes are copied as Go sent them, never re-derived, so cookie
 // policy stays owned by backend/users/internal/presentation/cookie.go.
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { CreateClientConfig } from "./api/client";
+import { REQUEST_ID_HEADER, requestIdFrom } from "./request-id";
 
 // Mirrors auth.DefaultCookieName on the Go side.
 export const SESSION_COOKIE = "session";
@@ -78,12 +80,17 @@ export function parseSetCookie(header: string): SessionCookie {
   });
 }
 
-async function withSessionCookie(request: Request): Promise<Request> {
+// Builds every relayed header on one copy, so the request (and its body) is
+// re-created once. A route outside proxy.ts's matcher arrives without an id;
+// requestIdFrom generates one so Go always receives a valid value. Needs a
+// request scope: cookies() and headers() throw outside one.
+async function outboundHeaders(request: Request): Promise<Headers> {
+  const outbound = new Headers(request.headers);
   const session = (await cookies()).get(SESSION_COOKIE);
-  if (!session) return request;
-  const headers = new Headers(request.headers);
-  headers.set("cookie", `${SESSION_COOKIE}=${session.value}`);
-  return new Request(request, { headers });
+  if (session) outbound.set("cookie", `${SESSION_COOKIE}=${session.value}`);
+  const incomingId = (await headers()).get(REQUEST_ID_HEADER);
+  outbound.set(REQUEST_ID_HEADER, requestIdFrom(incomingId));
+  return outbound;
 }
 
 // cookies().set() is only legal inside a server action or route handler;
@@ -105,7 +112,10 @@ async function applySetCookies(response: Response): Promise<void> {
 }
 
 const relayFetch: typeof fetch = async (input, init) => {
-  const request = await withSessionCookie(new Request(input, init));
+  const original = new Request(input, init);
+  const request = new Request(original, {
+    headers: await outboundHeaders(original),
+  });
   const response = await fetch(request);
   await applySetCookies(response);
   return response;

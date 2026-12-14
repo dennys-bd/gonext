@@ -26,7 +26,7 @@ func newLogger(cfg config.Config, w io.Writer) *slog.Logger {
 		handler = slog.NewTextHandler(w, opts)
 	}
 
-	return slog.New(handler)
+	return slog.New(ContextHandler(handler))
 }
 
 func parseLevel(level string) slog.Level {
