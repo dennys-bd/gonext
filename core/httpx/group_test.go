@@ -11,7 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"golden-app/backend/internal/presentation/httpx"
+	"github.com/dennys-bd/gonext/core/httpx"
 )
 
 var errGroupSentinel = errors.New("group: sentinel")

@@ -9,8 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/httpx"
 
-	"golden-app/backend/internal/presentation/httpx"
 	"golden-app/backend/users/domain"
 	"golden-app/backend/users/internal/application"
 )

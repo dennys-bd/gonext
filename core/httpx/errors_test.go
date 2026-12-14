@@ -13,7 +13,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"[PROJECT-NAME]/backend/internal/presentation/httpx"
+	"github.com/dennys-bd/gonext/core/httpx"
 )
 
 var (

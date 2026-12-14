@@ -8,8 +8,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-
-	"[PROJECT-NAME]/backend/internal/presentation/httpx"
+	"github.com/dennys-bd/gonext/core/httpx"
 )
 
 const readyzTimeout = 2 * time.Second

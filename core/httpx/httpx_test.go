@@ -10,7 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/dennys-bd/gonext/auth"
 
-	"golden-app/backend/internal/presentation/httpx"
+	"github.com/dennys-bd/gonext/core/httpx"
 )
 
 type emptyInput struct{}

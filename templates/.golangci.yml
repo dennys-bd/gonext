@@ -19,12 +19,9 @@ linters:
     forbidigo:
       forbid:
         - pattern: '^huma\.Register$'
-          msg: use httpx.Register so the handler receives *httpx.Ctx (see AGENTS.md, "Guarding an endpoint")
+          msg: use httpx.Register or the httpx verbs from github.com/dennys-bd/gonext/core/httpx so the handler receives *httpx.Ctx (see AGENTS.md, "Guarding an endpoint")
   exclusions:
     rules:
-      - path: internal/presentation/httpx/
-        linters:
-          - forbidigo
       # Table-driven and concurrency tests branch more than production
       # code without being harder to read.
       - path: _test\.go

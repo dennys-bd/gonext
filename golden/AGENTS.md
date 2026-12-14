@@ -47,7 +47,7 @@ The `bru` CLI (`npm:@usebruno/cli`) is pinned in `mise.toml` and provisioned by 
 
 ## Guarding an endpoint
 
-Routes are registered on an `httpx.Group`, which owns the path prefix, the OpenAPI tag, and the error policy that every operation on the track shares. Never call `huma.Register` — a `forbidigo` lint rule forbids it, because the group and `httpx.Register` are what give a handler a `*httpx.Ctx`.
+Routes are registered on an `httpx.Group`, which owns the path prefix, the OpenAPI tag, and the error policy that every operation on the track shares. `httpx` is `github.com/dennys-bd/gonext/core/httpx`, a dependency of this project rather than code it owns, so third-party packages can mount routes on the same group type. Never call `huma.Register` — a `forbidigo` lint rule forbids it, because the group and `httpx.Register` are what give a handler a `*httpx.Ctx`.
 
 ```go
 func RegisterStub(api huma.API, svc *application.StubService, logger *slog.Logger) {
