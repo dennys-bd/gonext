@@ -62,11 +62,13 @@ func (r *anchorRun) signature(lf *loadedFile, fd *ast.FuncDecl, params []svcPara
 		at := r.load.off(fd.Type.Params.Closing)
 		r.add(lf, at, at, ", "+a.field.Camel+" "+a.field.Type.Go)
 	}
+	var removed []int
 	for _, rm := range r.ops.removes {
 		if p := find(rm.field.Camel); p != nil {
-			r.deleteSpan(lf, fields, p.fieldIndex)
+			removed = append(removed, p.fieldIndex)
 		}
 	}
+	r.deleteItems(lf, fields, removed)
 	for _, rt := range r.ops.retypes {
 		if p := find(rt.from.Camel); p != nil {
 			r.add(lf, r.load.off(p.field.Type.Pos()), r.load.off(p.field.Type.End()), rt.to.Type.Go)
@@ -125,11 +127,13 @@ func (r *anchorRun) calls(fn *types.Func, params []svcParam) {
 			}
 			r.add(lf, at, at, value)
 		}
+		var removed []int
 		for _, rm := range r.ops.removes {
 			if i := index(rm.field.Camel); i >= 0 && i < len(call.Args) {
-				r.deleteSpan(lf, args, i)
+				removed = append(removed, i)
 			}
 		}
+		r.deleteItems(lf, args, removed)
 		for _, rt := range r.ops.retypes {
 			if i := index(rt.from.Camel); lf.test && i >= 0 && i < len(call.Args) {
 				r.add(lf, r.load.off(call.Args[i].Pos()), r.load.off(call.Args[i].End()), r.sample(rt.to, updated))

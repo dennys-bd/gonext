@@ -163,9 +163,12 @@ func writeExecLoop(b *strings.Builder, stmts []string) {
 		b.WriteString("\t\t\treturn nil\n")
 		return
 	}
-	b.WriteString("\t\t\tfor _, stmt := range []string{\n")
+	// One transaction, so a failing statement leaves no half-applied schema
+	// behind an unrecorded migration.
+	b.WriteString("\t\t\treturn db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {\n")
+	b.WriteString("\t\t\t\tfor _, stmt := range []string{\n")
 	for _, s := range stmts {
-		b.WriteString("\t\t\t\t" + strconv.Quote(s) + ",\n")
+		b.WriteString("\t\t\t\t\t" + strconv.Quote(s) + ",\n")
 	}
-	b.WriteString("\t\t\t} {\n\t\t\t\tif _, err := db.ExecContext(ctx, stmt); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn nil\n")
+	b.WriteString("\t\t\t\t} {\n\t\t\t\t\tif _, err := tx.ExecContext(ctx, stmt); err != nil {\n\t\t\t\t\t\treturn err\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t})\n")
 }

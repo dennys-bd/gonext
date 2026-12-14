@@ -65,6 +65,11 @@ func (r *anchorRun) fail(lf *loadedFile, reason string) {
 // result returns the edits of every file not skipped, or, when any
 // production anchor failed, an error listing the failures and the hand edits.
 func (r *anchorRun) result() (map[string][]textEdit, []SkippedFile, error) {
+	for _, rel := range r.load.order {
+		if _, err := applyFileEdits(r.load.files[rel].src, r.edits[rel]); err != nil {
+			r.fail(r.load.files[rel], "the edits of this run collide in it ("+err.Error()+")")
+		}
+	}
 	if len(r.failures) > 0 {
 		lines := slices.Concat(r.failures, []string{"make these edits by hand:"})
 		for _, h := range handEdits(r.res, r.ops) {
@@ -120,20 +125,41 @@ func (r *anchorRun) ownLine(lf *loadedFile, n ast.Node) bool {
 	return before == "" && (after == "" || after == ",")
 }
 
-// deleteSpan removes list[i] from a comma-separated list (elements,
-// arguments, parameters) with the separator it owns.
-func (r *anchorRun) deleteSpan(lf *loadedFile, list []ast.Node, i int) {
-	n := list[i]
-	switch {
-	case r.ownLine(lf, n):
-		r.add(lf, r.lineStart(lf, n.Pos()), r.lineEnd(lf, n.End()), "")
-	case i < len(list)-1:
-		r.add(lf, r.load.off(n.Pos()), r.load.off(list[i+1].Pos()), "")
-	case i > 0:
-		r.add(lf, r.load.off(list[i-1].End()), r.load.off(n.End()), "")
-	default:
-		r.add(lf, r.load.off(n.Pos()), r.load.off(n.End()), "")
+// deleteItems removes list[i] for every i in idxs from a comma-separated
+// list (elements, arguments, parameters) with the separators they own:
+// one span per run of adjacent items, so neighbouring removals never overlap.
+func (r *anchorRun) deleteItems(lf *loadedFile, list []ast.Node, idxs []int) {
+	for _, run := range adjacentRuns(idxs) {
+		first, last := run[0], run[1]
+		own := true
+		for i := first; i <= last; i++ {
+			own = own && r.ownLine(lf, list[i])
+		}
+		switch {
+		case own:
+			r.add(lf, r.lineStart(lf, list[first].Pos()), r.lineEnd(lf, list[last].End()), "")
+		case last < len(list)-1:
+			r.add(lf, r.load.off(list[first].Pos()), r.load.off(list[last+1].Pos()), "")
+		case first > 0:
+			r.add(lf, r.load.off(list[first-1].End()), r.load.off(list[last].End()), "")
+		default:
+			r.add(lf, r.load.off(list[first].Pos()), r.load.off(list[last].End()), "")
+		}
 	}
+}
+
+// adjacentRuns groups idxs into sorted [first, last] runs of consecutive indices.
+func adjacentRuns(idxs []int) [][2]int {
+	sorted := slices.Compact(slices.Sorted(slices.Values(idxs)))
+	var runs [][2]int
+	for _, i := range sorted {
+		if n := len(runs); n > 0 && runs[n-1][1] == i-1 {
+			runs[n-1][1] = i
+			continue
+		}
+		runs = append(runs, [2]int{i, i})
+	}
+	return runs
 }
 
 func (r *anchorRun) funcIs(lf *loadedFile, fd *ast.FuncDecl, fn *types.Func) bool {
@@ -195,7 +221,11 @@ func (r *anchorRun) editStruct(lf *loadedFile, name string, st *ast.StructType, 
 	for _, a := range r.ops.adds {
 		at := r.load.off(st.Fields.Closing)
 		if f := byName["CreatedAt"]; f != nil {
-			at = r.lineStart(lf, f.Pos())
+			start := f.Pos()
+			if f.Doc != nil {
+				start = f.Doc.Pos()
+			}
+			at = r.lineStart(lf, start)
 		}
 		r.add(lf, at, at, fieldDecl(a.field, kind)+"\n")
 	}
@@ -370,11 +400,13 @@ func (r *anchorRun) editLiteral(lf *loadedFile, fd *ast.FuncDecl, lit *ast.Compo
 		}
 		r.insertElement(lf, lit, a.field.Pascal+": "+value)
 	}
+	var removed []int
 	for _, rm := range r.ops.removes {
 		if i, ok := byKey[rm.field.Pascal]; ok {
-			r.deleteSpan(lf, elems, i)
+			removed = append(removed, i)
 		}
 	}
+	r.deleteItems(lf, elems, removed)
 	for _, rt := range r.ops.retypes {
 		if i, ok := byKey[rt.from.Pascal]; ok && lf.test {
 			v := lit.Elts[i].(*ast.KeyValueExpr).Value
@@ -495,9 +527,11 @@ func (r *anchorRun) columns() {
 			r.add(lf, at, at, col)
 		}
 	}
+	var removed []int
 	for _, rm := range r.ops.removes {
 		if i, ok := byValue[strconv.Quote(rm.field.Column)]; ok {
-			r.deleteSpan(lf, args, i)
+			removed = append(removed, i)
 		}
 	}
+	r.deleteItems(lf, args, removed)
 }

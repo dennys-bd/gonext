@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strconv"
 )
 
@@ -151,7 +152,19 @@ func (r *anchorRun) editChain(lf *loadedFile, operands []ast.Expr, op token.Toke
 	if len(terms) == 0 {
 		return
 	}
-	last := terms[len(terms)-1]
+	isRemoved := func(t chainTerm) bool {
+		return slices.ContainsFunc(r.ops.removes, func(rm removeOp) bool { return rm.field.Pascal == t.field.Pascal })
+	}
+	// New terms go after the last term this run keeps: inserting at a
+	// removed term's end would land inside the span that deletes it.
+	survivors := slices.DeleteFunc(slices.Clone(terms), isRemoved)
+	if len(survivors) == 0 {
+		if len(r.ops.adds) > 0 {
+			r.fail(lf, "every field comparison of a condition is removed; nowhere to add the new ones")
+		}
+		survivors = terms
+	}
+	last := survivors[len(survivors)-1]
 	sep := " " + op.String() + " "
 	if i := indexOf(operands, last.expr); i+1 < len(operands) &&
 		r.load.fset.Position(operands[i+1].Pos()).Line > r.load.fset.Position(last.expr.End()).Line {
@@ -169,12 +182,14 @@ func (r *anchorRun) editChain(lf *loadedFile, operands []ast.Expr, op token.Toke
 	for i, e := range operands {
 		nodes[i] = e
 	}
+	var removed []int
 	for _, t := range terms {
-		for _, rm := range r.ops.removes {
-			if t.field.Pascal == rm.field.Pascal {
-				r.deleteChainTerm(lf, nodes, indexOf(operands, t.expr))
-			}
+		if isRemoved(t) {
+			removed = append(removed, indexOf(operands, t.expr))
 		}
+	}
+	r.deleteChainTerms(lf, nodes, removed)
+	for _, t := range terms {
 		for _, rt := range r.ops.retypes {
 			if t.field.Pascal != rt.from.Pascal {
 				continue
@@ -188,14 +203,19 @@ func (r *anchorRun) editChain(lf *loadedFile, operands []ast.Expr, op token.Toke
 	}
 }
 
-// deleteChainTerm removes operand i with the operator joining it to its
-// neighbour; never the line, since operators trail their operand.
-func (r *anchorRun) deleteChainTerm(lf *loadedFile, nodes []ast.Node, i int) {
-	switch {
-	case i < len(nodes)-1:
-		r.add(lf, r.load.off(nodes[i].Pos()), r.load.off(nodes[i+1].Pos()), "")
-	case i > 0:
-		r.add(lf, r.load.off(nodes[i-1].End()), r.load.off(nodes[i].End()), "")
+// deleteChainTerms removes the operands at idxs with the operators joining
+// them to their neighbours, one span per run of adjacent operands; never
+// the line, since operators trail their operand. A chain losing every
+// operand is left for the stale-use check to skip.
+func (r *anchorRun) deleteChainTerms(lf *loadedFile, nodes []ast.Node, idxs []int) {
+	for _, run := range adjacentRuns(idxs) {
+		first, last := run[0], run[1]
+		switch {
+		case last < len(nodes)-1:
+			r.add(lf, r.load.off(nodes[first].Pos()), r.load.off(nodes[last+1].Pos()), "")
+		case first > 0:
+			r.add(lf, r.load.off(nodes[first-1].End()), r.load.off(nodes[last].End()), "")
+		}
 	}
 }
 
@@ -260,11 +280,13 @@ func (r *anchorRun) editBody(lf *loadedFile, lit *ast.CompositeLit) {
 	for _, a := range r.ops.adds {
 		r.insertElement(lf, lit, strconv.Quote(a.field.Camel)+": "+r.sample(a.field, updated))
 	}
+	var removed []int
 	for _, rm := range r.ops.removes {
 		if i, ok := byKey[rm.field.Camel]; ok {
-			r.deleteSpan(lf, nodes, i)
+			removed = append(removed, i)
 		}
 	}
+	r.deleteItems(lf, nodes, removed)
 	for _, rt := range r.ops.retypes {
 		if i, ok := byKey[rt.from.Camel]; ok {
 			v := lit.Elts[i].(*ast.KeyValueExpr).Value

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -136,7 +137,8 @@ func compileError(domain, what string, err error) error {
 // returns their relative paths, sorted.
 func writeOverlay(load *domainLoad, overlay map[string][]byte) ([]string, error) {
 	var updated []string
-	for abs, data := range overlay {
+	for _, abs := range slices.Sorted(maps.Keys(overlay)) {
+		data := overlay[abs]
 		current, err := os.ReadFile(abs)
 		if err != nil {
 			return updated, err

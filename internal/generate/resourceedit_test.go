@@ -210,3 +210,52 @@ func TestEditResource_RefusesWithoutWriting(t *testing.T) {
 		})
 	}
 }
+
+func TestEditResource_AdjacentRemovals(t *testing.T) {
+	tests := []struct {
+		name        string
+		spec        ResourceEditSpec
+		wantSkipped []string
+	}{
+		{
+			// The repository tests' "updated" checks compare only Title and
+			// Price, so losing both leaves nothing to check: those skip.
+			name:        "remove the last two fields",
+			wantSkipped: []string{relMemT, relPgT},
+			spec: ResourceEditSpec{Remove: []FieldRemove{
+				{Name: "title", DownInitial: "x", HasDownInitial: true},
+				{Name: "price", DownInitial: "0", HasDownInitial: true},
+			}},
+		},
+		{
+			name: "replace the last field",
+			spec: ResourceEditSpec{
+				Add:    []FieldAdd{{Name: "sku", Type: "string", Initial: "x", HasInitial: true}},
+				Remove: []FieldRemove{{Name: "price", DownInitial: "0", HasDownInitial: true}},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := editProject(t)
+			tt.spec.Domain, tt.spec.Name = "example", "product"
+			got, err := EditResource(context.Background(), root, tt.spec)
+			if err != nil {
+				t.Fatalf("EditResource: %v", err)
+			}
+			var skipped []string
+			for _, s := range got.Skipped {
+				skipped = append(skipped, s.Path)
+			}
+			if !slices.Equal(skipped, tt.wantSkipped) {
+				t.Fatalf("skipped = %+v, want %v", got.Skipped, tt.wantSkipped)
+			}
+			if len(skipped) > 0 {
+				return
+			}
+			if _, err := loadDomain(context.Background(), root, "example", nil, true); err != nil {
+				t.Errorf("edited domain, tests included, does not type-check: %v", err)
+			}
+		})
+	}
+}
