@@ -68,9 +68,11 @@ func (c Column) References(ref string) Column { c.Ref = ref; return c }
 // OnDeleteCascade returns a copy of c whose foreign key cascades deletes.
 func (c Column) OnDeleteCascade() Column { c.Cascade = true; return c }
 
-// Operation is one schema change, rendered into SQL for the connected database.
+// Operation is one schema change, rendered into SQL for the connected
+// database and replayable onto a State.
 type Operation interface {
 	sql(f flavor, down bool) ([]string, error)
+	apply(s *State) error
 }
 
 type createTable struct {
