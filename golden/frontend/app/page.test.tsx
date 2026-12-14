@@ -52,6 +52,9 @@ describe("Page", () => {
       "href",
       "/login",
     );
+    expect(
+      screen.getByRole("link", { name: "Create an account" }),
+    ).toHaveAttribute("href", "/register");
     expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
   });
 });
