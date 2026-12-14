@@ -1,29 +1,14 @@
 package migrations
 
-import (
-	"context"
-
-	"github.com/uptrace/bun"
-
-	"github.com/dennys-bd/gonext/dbmigrate"
-)
+import "github.com/dennys-bd/gonext/dbmigrate"
 
 func init() {
-	dbmigrate.Register(
-		func(ctx context.Context, db *bun.DB) error {
-			_, err := db.ExecContext(ctx, `
-				CREATE TABLE {{.Table}} (
-					{{printf "%-*s" .ColumnWidth "id"}} text PRIMARY KEY,
-{{range .Fields}}					{{printf "%-*s" $.ColumnWidth .Column}} {{.Type.Column}},
-{{end}}					{{printf "%-*s" .ColumnWidth "created_at"}} timestamptz NOT NULL,
-					{{printf "%-*s" .ColumnWidth "updated_at"}} timestamptz NOT NULL
-				)
-			`)
-			return err
-		},
-		func(ctx context.Context, db *bun.DB) error {
-			_, err := db.ExecContext(ctx, `DROP TABLE {{.Table}}`)
-			return err
-		},
-	)
+	dbmigrate.Operations([]dbmigrate.Operation{
+		dbmigrate.CreateTable("{{.Table}}",
+			dbmigrate.Col("id", dbmigrate.String).PK(),
+{{range .Fields}}			dbmigrate.Col("{{.Column}}", dbmigrate.{{.Type.Op}}),
+{{end}}			dbmigrate.Col("created_at", dbmigrate.Time),
+			dbmigrate.Col("updated_at", dbmigrate.Time),
+		),
+	})
 }

@@ -1,8 +1,7 @@
 package generate
 
 import (
-	"go/parser"
-	"go/token"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -17,78 +16,88 @@ func mustOps(t *testing.T, spec ResourceEditSpec) editOps {
 	return ops
 }
 
-func TestEditStatements_Mixed(t *testing.T) {
-	ops := mustOps(t, ResourceEditSpec{
-		Add:            []FieldAdd{{Name: "sku", Type: "string", Initial: "it's", HasInitial: true}},
-		Remove:         []FieldRemove{{Name: "price", DownInitial: "0", HasDownInitial: true}},
-		Rename:         []FieldRename{{Old: "title", New: "name"}},
-		Index:          [][]string{{"name", "created_at"}},
-		Unique:         [][]string{{"sku"}},
-		Check:          []NamedExpr{{Name: "sku_not_blank", Expr: "sku <> ''"}},
-		References:     []ForeignKey{{Field: "sku", Table: "skus", Cascade: true}},
-		DropIndex:      []string{"products_old_idx"},
-		DropConstraint: []string{"products_old_key"},
+
+func field(name, typ string) resourceField {
+	return resourceField{Name: name, Column: name, Type: fieldTypes[typ]}
+}
+
+func TestEditOperations_Mixed(t *testing.T) {
+	ops := editOps{
+		dropConstraint: []string{"products_price_check"},
+		dropIndex:      []string{"products_title_idx"},
+		removes:        []removeOp{{field: field("legacy", "string"), hasDown: true, downInitial: "''"}},
+		renames:        []renameOp{{from: field("title", "string"), to: field("name", "string")}},
+		retypes:        []retypeOp{{from: field("price", "int"), to: field("price", "int64")}},
+		adds:           []addOp{{field: field("sku", "string"), initial: "'unknown'"}},
+		index:          [][]string{{"name"}},
+		unique:         [][]string{{"sku"}},
+		checks:         []NamedExpr{{Name: "price_positive", Expr: "price > 0"}},
+		refs:           []ForeignKey{{Field: "owner_id", Table: "users", Cascade: true}},
+	}
+	want := []string{
+		`dbmigrate.DropConstraint("products", "products_price_check")`,
+		`dbmigrate.DropIndex("products", "products_title_idx", false)`,
+		`dbmigrate.DropColumn("products", dbmigrate.Col("legacy", dbmigrate.String).DefaultTo("''"))`,
+		`dbmigrate.RenameColumn("products", "title", "name")`,
+		`dbmigrate.AlterColumnType("products", dbmigrate.Col("price", dbmigrate.Int), dbmigrate.Col("price", dbmigrate.BigInt), "")`,
+		`dbmigrate.AddColumn("products", dbmigrate.Col("sku", dbmigrate.String).DefaultTo("'unknown'"))`,
+		`dbmigrate.CreateIndex("products", "products_name_idx", false, "name")`,
+		`dbmigrate.CreateIndex("products", "products_sku_key", true, "sku")`,
+		`dbmigrate.AddCheck("products", "products_price_positive_check", "price > 0")`,
+		`dbmigrate.AddForeignKey("products", "owner_id", "users.id", true)`,
+	}
+	if got := editOperations("products", ops); !reflect.DeepEqual(got, want) {
+		t.Errorf("editOperations:\n got %q\nwant %q", got, want)
+	}
+}
+
+func TestEditOperations_IrreversibleRemove(t *testing.T) {
+	ops := editOps{removes: []removeOp{{field: field("legacy", "string")}}}
+	want := []string{`dbmigrate.DropColumn("products", dbmigrate.Col("legacy", dbmigrate.String))`}
+	if got := editOperations("products", ops); !reflect.DeepEqual(got, want) {
+		t.Errorf("editOperations = %q, want %q", got, want)
+	}
+}
+
+func TestRenderEditMigration(t *testing.T) {
+	src, err := renderEditMigration("products", editOps{adds: []addOp{{field: field("sku", "string"), initial: "'x'"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `package migrations
+
+import "github.com/dennys-bd/gonext/dbmigrate"
+
+func init() {
+	dbmigrate.Operations([]dbmigrate.Operation{
+		dbmigrate.AddColumn("products", dbmigrate.Col("sku", dbmigrate.String).DefaultTo("'x'")),
 	})
-	got := editStatements("products", ops)
-	wantUp := []string{
-		"ALTER TABLE products DROP CONSTRAINT products_old_key",
-		"DROP INDEX products_old_idx",
-		"ALTER TABLE products DROP COLUMN price",
-		"ALTER TABLE products RENAME COLUMN title TO name",
-		"ALTER TABLE products ADD COLUMN sku text NOT NULL DEFAULT 'it''s'",
-		"ALTER TABLE products ALTER COLUMN sku DROP DEFAULT",
-		"CREATE INDEX products_name_created_at_idx ON products (name, created_at)",
-		"ALTER TABLE products ADD CONSTRAINT products_sku_key UNIQUE (sku)",
-		"ALTER TABLE products ADD CONSTRAINT products_sku_not_blank_check CHECK (sku <> '')",
-		"ALTER TABLE products ADD CONSTRAINT products_sku_fkey FOREIGN KEY (sku) REFERENCES skus(id) ON DELETE CASCADE",
-	}
-	wantDown := []string{
-		"ALTER TABLE products DROP CONSTRAINT products_sku_fkey",
-		"ALTER TABLE products DROP CONSTRAINT products_sku_not_blank_check",
-		"ALTER TABLE products DROP CONSTRAINT products_sku_key",
-		"DROP INDEX products_name_created_at_idx",
-		"ALTER TABLE products DROP COLUMN sku",
-		"ALTER TABLE products RENAME COLUMN name TO title",
-		"ALTER TABLE products ADD COLUMN price integer NOT NULL DEFAULT 0",
-		"ALTER TABLE products ALTER COLUMN price DROP DEFAULT",
-	}
-	if strings.Join(got.up, "\n") != strings.Join(wantUp, "\n") {
-		t.Errorf("up:\n%s\nwant:\n%s", strings.Join(got.up, "\n"), strings.Join(wantUp, "\n"))
-	}
-	if strings.Join(got.down, "\n") != strings.Join(wantDown, "\n") {
-		t.Errorf("down:\n%s\nwant:\n%s", strings.Join(got.down, "\n"), strings.Join(wantDown, "\n"))
-	}
-	wantComments := []string{
-		"dropped products_old_key: recreate by hand when rolling back",
-		"dropped products_old_idx: recreate by hand when rolling back",
-	}
-	if strings.Join(got.downComments, "\n") != strings.Join(wantComments, "\n") || got.irreversible != "" {
-		t.Errorf("downComments = %q, irreversible = %q", got.downComments, got.irreversible)
+}
+`
+	if src != want {
+		t.Errorf("renderEditMigration:\n%s\nwant:\n%s", src, want)
 	}
 }
 
-func TestEditStatements_Retype(t *testing.T) {
-	ops := mustOps(t, ResourceEditSpec{Retype: []FieldRetype{{Name: "price", Type: "int64"}}})
-	got := editStatements("products", ops)
-	if got.up[0] != "ALTER TABLE products ALTER COLUMN price TYPE bigint USING price::bigint" {
-		t.Errorf("up = %q", got.up)
+func TestCheckDialect(t *testing.T) {
+	retype := editOps{retypes: []retypeOp{{from: field("price", "int"), to: field("price", "int64")}}}
+	check := editOps{checks: []NamedExpr{{Name: "c", Expr: "1"}}}
+	if err := checkDialect("postgres", "products", retype); err != nil {
+		t.Errorf("postgres retype: %v", err)
 	}
-	if got.down[0] != "ALTER TABLE products ALTER COLUMN price TYPE integer USING price::integer" {
-		t.Errorf("down = %q", got.down)
+	if err := checkDialect("", "products", retype); err != nil {
+		t.Errorf("unset database retype: %v", err)
 	}
-	using := mustOps(t, ResourceEditSpec{Retype: []FieldRetype{{Name: "price", Type: "float", Using: "price / 100.0"}}})
-	if got := editStatements("products", using); got.up[0] != "ALTER TABLE products ALTER COLUMN price TYPE double precision USING price / 100.0" {
-		t.Errorf("up with --using = %q", got.up)
+	err := checkDialect("sqlite", "products", retype)
+	if err == nil || err.Error() != "sqlite cannot change a column's type (products.price); write that migration by hand" {
+		t.Errorf("sqlite retype: got %v", err)
 	}
-}
-
-func TestEditStatements_Irreversible(t *testing.T) {
-	got := editStatements("products", mustOps(t, ResourceEditSpec{Remove: []FieldRemove{{Name: "price"}}}))
-	if got.irreversible != "price" {
-		t.Errorf("irreversible = %q, want price", got.irreversible)
+	err = checkDialect("sqlite", "products", check)
+	if err == nil || !strings.HasPrefix(err.Error(), "sqlite cannot add or drop constraints on an existing table (products)") {
+		t.Errorf("sqlite check: got %v", err)
 	}
-	if got := editStatements("products", mustOps(t, ResourceEditSpec{References: []ForeignKey{{Field: "id", Table: "users"}}})); !strings.HasSuffix(got.up[0], "ON DELETE RESTRICT") {
-		t.Errorf("references up = %q", got.up)
+	if err := checkDialect("mysql", "products", editOps{retypes: []retypeOp{{from: field("price", "int"), to: field("price", "int64"), using: "price * 100"}}}); err == nil {
+		t.Error("mysql retype with --using: want an error")
 	}
 }
 
@@ -116,31 +125,3 @@ func TestEditMigrationName(t *testing.T) {
 	}
 }
 
-func TestRenderEditMigration(t *testing.T) {
-	m := migrationSQL{
-		up:           []string{"ALTER TABLE products DROP COLUMN price"},
-		downComments: []string{"dropped products_old_idx: recreate by hand when rolling back"},
-		irreversible: "price",
-	}
-	body, err := renderEditMigration("remove_price_from_products", m)
-	if err != nil {
-		t.Fatalf("renderEditMigration: %v", err)
-	}
-	if _, err := parser.ParseFile(token.NewFileSet(), "m.go", body, 0); err != nil {
-		t.Fatalf("rendered migration does not parse: %v\n%s", err, body)
-	}
-	for _, want := range []string{
-		`"ALTER TABLE products DROP COLUMN price",`,
-		`// dropped products_old_idx: recreate by hand when rolling back`,
-		`return fmt.Errorf("migration %s is irreversible: column %s was dropped without a rollback value", "remove_price_from_products", "price")`,
-		`"fmt"`,
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("rendered migration lacks %q:\n%s", want, body)
-		}
-	}
-	reversible, err := renderEditMigration("add_index_to_products", migrationSQL{up: []string{"CREATE INDEX a ON products (title)"}, down: []string{"DROP INDEX a"}})
-	if err != nil || strings.Contains(reversible, `"fmt"`) || !strings.Contains(reversible, `"DROP INDEX a",`) {
-		t.Errorf("reversible migration (err %v):\n%s", err, reversible)
-	}
-}

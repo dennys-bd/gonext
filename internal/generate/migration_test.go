@@ -124,3 +124,21 @@ func TestWriteMigration_WritesBodyVerbatim(t *testing.T) {
 		t.Errorf("writeMigration: content = %q, want %q", data, body)
 	}
 }
+
+func TestMigrationOps_WritesOperationsSkeleton(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "backend", "example", "migrations"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rel, err := MigrationOps(root, "example", "add_sku")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "dbmigrate.Operations([]dbmigrate.Operation{") {
+		t.Errorf("%s does not register Operations:\n%s", rel, data)
+	}
+}

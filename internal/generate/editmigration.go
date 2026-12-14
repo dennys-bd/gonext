@@ -3,100 +3,75 @@ package generate
 import (
 	"fmt"
 	"go/format"
-	"slices"
 	"strconv"
 	"strings"
 )
 
-// migrationSQL is one edit run's DDL: up and down statements in
-// execution order, the comments the down function carries, and the
-// column whose removal makes the down migration irreversible, if any.
-type migrationSQL struct {
-	up, down, downComments []string
-	irreversible           string
+func q(s string) string { return strconv.Quote(s) }
+
+func colSource(f resourceField, literal string) string {
+	s := "dbmigrate.Col(" + q(f.Column) + ", dbmigrate." + f.Type.Op + ")"
+	if literal != "" {
+		s += ".DefaultTo(" + q(literal) + ")"
+	}
+	return s
 }
 
-func sqlType(f resourceField) string { return strings.TrimSuffix(f.Type.Column, " NOT NULL") }
-
-// editStatements renders ops as DDL on table, in the order the spec fixes:
-// drops first (they name what exists before the run), creations last
-// (they name fields by their post-run names).
-func editStatements(table string, ops editOps) migrationSQL {
-	var m migrationSQL
-	alter := func(rest string) string { return "ALTER TABLE " + table + " " + rest }
-	addColumn := func(f resourceField, literal string) []string {
-		return []string{
-			alter("ADD COLUMN " + f.Column + " " + sqlType(f) + " NOT NULL DEFAULT " + literal),
-			alter("ALTER COLUMN " + f.Column + " DROP DEFAULT"),
-		}
-	}
-	retype := func(col string, to resourceField, using string) string {
-		if using == "" {
-			using = col + "::" + sqlType(to)
-		}
-		return alter("ALTER COLUMN " + col + " TYPE " + sqlType(to) + " USING " + using)
-	}
-
-	var down [][]string // one entry per up step 3..10, reversed at the end
+// editOperations renders ops as dbmigrate calls on table, in the order the
+// spec fixes: drops first (they name what exists before the run), creations
+// last (they name fields by their post-run names).
+func editOperations(table string, ops editOps) []string {
+	var out []string
+	t := q(table)
 	for _, name := range ops.dropConstraint {
-		m.up = append(m.up, alter("DROP CONSTRAINT "+name))
-		m.downComments = append(m.downComments, "dropped "+name+": recreate by hand when rolling back")
+		out = append(out, "dbmigrate.DropConstraint("+t+", "+q(name)+")")
 	}
 	for _, name := range ops.dropIndex {
-		m.up = append(m.up, "DROP INDEX "+name)
-		m.downComments = append(m.downComments, "dropped "+name+": recreate by hand when rolling back")
+		out = append(out, "dbmigrate.DropIndex("+t+", "+q(name)+", false)")
 	}
 	for _, r := range ops.removes {
-		m.up = append(m.up, alter("DROP COLUMN "+r.field.Column))
-		if !r.hasDown {
-			if m.irreversible == "" {
-				m.irreversible = r.field.Column
-			}
-			continue
+		literal := ""
+		if r.hasDown {
+			literal = r.downInitial
 		}
-		down = append(down, addColumn(r.field, r.downInitial))
+		out = append(out, "dbmigrate.DropColumn("+t+", "+colSource(r.field, literal)+")")
 	}
 	for _, r := range ops.renames {
-		m.up = append(m.up, alter("RENAME COLUMN "+r.from.Column+" TO "+r.to.Column))
-		down = append(down, []string{alter("RENAME COLUMN " + r.to.Column + " TO " + r.from.Column)})
+		out = append(out, "dbmigrate.RenameColumn("+t+", "+q(r.from.Column)+", "+q(r.to.Column)+")")
 	}
 	for _, r := range ops.retypes {
-		m.up = append(m.up, retype(r.to.Column, r.to, r.using))
-		down = append(down, []string{retype(r.from.Column, r.from, "")})
+		from := r.from
+		from.Column = r.to.Column // a retyped column already carries its post-rename name
+		out = append(out, "dbmigrate.AlterColumnType("+t+", "+colSource(from, "")+", "+colSource(r.to, "")+", "+q(r.using)+")")
 	}
 	for _, a := range ops.adds {
-		m.up = append(m.up, addColumn(a.field, a.initial)...)
-		down = append(down, []string{alter("DROP COLUMN " + a.field.Column)})
+		out = append(out, "dbmigrate.AddColumn("+t+", "+colSource(a.field, a.initial)+")")
 	}
 	for _, cols := range ops.index {
-		name := table + "_" + strings.Join(cols, "_") + "_idx"
-		m.up = append(m.up, "CREATE INDEX "+name+" ON "+table+" ("+strings.Join(cols, ", ")+")")
-		down = append(down, []string{"DROP INDEX " + name})
+		out = append(out, indexSource(table, cols, false))
 	}
 	for _, cols := range ops.unique {
-		name := table + "_" + strings.Join(cols, "_") + "_key"
-		m.up = append(m.up, alter("ADD CONSTRAINT "+name+" UNIQUE ("+strings.Join(cols, ", ")+")"))
-		down = append(down, []string{alter("DROP CONSTRAINT " + name)})
+		out = append(out, indexSource(table, cols, true))
 	}
 	for _, c := range ops.checks {
-		name := table + "_" + c.Name + "_check"
-		m.up = append(m.up, alter("ADD CONSTRAINT "+name+" CHECK ("+c.Expr+")"))
-		down = append(down, []string{alter("DROP CONSTRAINT " + name)})
+		out = append(out, "dbmigrate.AddCheck("+t+", "+q(table+"_"+c.Name+"_check")+", "+q(c.Expr)+")")
 	}
 	for _, ref := range ops.refs {
-		name := table + "_" + ref.Field + "_fkey"
-		action := "RESTRICT"
-		if ref.Cascade {
-			action = "CASCADE"
-		}
-		m.up = append(m.up, alter("ADD CONSTRAINT "+name+" FOREIGN KEY ("+ref.Field+") REFERENCES "+ref.Table+"(id) ON DELETE "+action))
-		down = append(down, []string{alter("DROP CONSTRAINT " + name)})
+		out = append(out, "dbmigrate.AddForeignKey("+t+", "+q(ref.Field)+", "+q(ref.Table+".id")+", "+strconv.FormatBool(ref.Cascade)+")")
 	}
-	slices.Reverse(down)
-	for _, stmts := range down {
-		m.down = append(m.down, stmts...)
+	return out
+}
+
+func indexSource(table string, cols []string, unique bool) string {
+	suffix := "_idx"
+	if unique {
+		suffix = "_key"
 	}
-	return m
+	args := []string{q(table), q(table + "_" + strings.Join(cols, "_") + suffix), strconv.FormatBool(unique)}
+	for _, c := range cols {
+		args = append(args, q(c))
+	}
+	return "dbmigrate.CreateIndex(" + strings.Join(args, ", ") + ")"
 }
 
 // editMigrationName names the migration after its only operation, or
@@ -128,29 +103,15 @@ func editMigrationName(table string, ops editOps) string {
 	return "drop_constraint_from_" + table
 }
 
-// renderEditMigration renders m as a migrations-package file registering
-// one up and one down function.
-func renderEditMigration(name string, m migrationSQL) (string, error) {
+// renderEditMigration renders ops on table as a migrations-package file
+// registering them with dbmigrate.Operations.
+func renderEditMigration(table string, ops editOps) (string, error) {
 	var b strings.Builder
-	b.WriteString("package migrations\n\nimport (\n\t\"context\"\n")
-	if m.irreversible != "" {
-		b.WriteString("\t\"fmt\"\n")
+	b.WriteString("package migrations\n\nimport \"github.com/dennys-bd/gonext/dbmigrate\"\n\nfunc init() {\n\tdbmigrate.Operations([]dbmigrate.Operation{\n")
+	for _, op := range editOperations(table, ops) {
+		b.WriteString("\t\t" + op + ",\n")
 	}
-	b.WriteString("\n\t\"github.com/uptrace/bun\"\n\n\t\"github.com/dennys-bd/gonext/dbmigrate\"\n)\n\n")
-	b.WriteString("func init() {\n\tdbmigrate.Register(\n")
-	b.WriteString("\t\tfunc(ctx context.Context, db *bun.DB) error {\n")
-	writeExecLoop(&b, m.up)
-	b.WriteString("\t\t},\n\t\tfunc(ctx context.Context, db *bun.DB) error {\n")
-	for _, c := range m.downComments {
-		b.WriteString("\t\t\t// " + c + "\n")
-	}
-	if m.irreversible != "" {
-		fmt.Fprintf(&b, "\t\t\treturn fmt.Errorf(\"migration %%s is irreversible: column %%s was dropped without a rollback value\", %s, %s)\n",
-			strconv.Quote(name), strconv.Quote(m.irreversible))
-	} else {
-		writeExecLoop(&b, m.down)
-	}
-	b.WriteString("\t\t},\n\t)\n}\n")
+	b.WriteString("\t})\n}\n")
 	src, err := format.Source([]byte(b.String()))
 	if err != nil {
 		return "", fmt.Errorf("formatting migration: %w", err)
@@ -158,17 +119,23 @@ func renderEditMigration(name string, m migrationSQL) (string, error) {
 	return string(src), nil
 }
 
-func writeExecLoop(b *strings.Builder, stmts []string) {
-	if len(stmts) == 0 {
-		b.WriteString("\t\t\treturn nil\n")
-		return
+// checkDialect refuses, before anything is written, an edit the project's
+// database cannot run.
+func checkDialect(database, table string, ops editOps) error {
+	switch database {
+	case "sqlite":
+		if len(ops.retypes) > 0 {
+			return fmt.Errorf("sqlite cannot change a column's type (%s.%s); write that migration by hand", table, ops.retypes[0].to.Column)
+		}
+		if len(ops.checks)+len(ops.refs)+len(ops.dropConstraint) > 0 {
+			return fmt.Errorf("sqlite cannot add or drop constraints on an existing table (%s); write that migration by hand", table)
+		}
+	case "mysql":
+		for _, r := range ops.retypes {
+			if r.using != "" {
+				return fmt.Errorf("mysql has no USING clause (%s.%s); drop --using or write that migration by hand", table, r.to.Column)
+			}
+		}
 	}
-	// One transaction, so a failing statement leaves no half-applied schema
-	// behind an unrecorded migration.
-	b.WriteString("\t\t\treturn db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {\n")
-	b.WriteString("\t\t\t\tfor _, stmt := range []string{\n")
-	for _, s := range stmts {
-		b.WriteString("\t\t\t\t\t" + strconv.Quote(s) + ",\n")
-	}
-	b.WriteString("\t\t\t\t} {\n\t\t\t\t\tif _, err := tx.ExecContext(ctx, stmt); err != nil {\n\t\t\t\t\t\treturn err\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t})\n")
+	return nil
 }

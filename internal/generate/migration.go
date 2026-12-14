@@ -123,3 +123,31 @@ func nextVersion(dir string) (string, error) {
 	}
 	return fmt.Sprintf("%04d", highest+1), nil
 }
+
+const opsMigrationSkeleton = `package migrations
+
+import "github.com/dennys-bd/gonext/dbmigrate"
+
+func init() {
+	dbmigrate.Operations([]dbmigrate.Operation{
+		// e.g. dbmigrate.AddColumn("products", dbmigrate.Col("sku", dbmigrate.String).DefaultTo("''")),
+	})
+}
+`
+
+// MigrationOps is Migration with a dbmigrate.Operations skeleton.
+func MigrationOps(root, domain, name string) (string, error) {
+	if err := checkDomain(root, domain); err != nil {
+		return "", err
+	}
+	if !migrationNameRE.MatchString(name) {
+		return "", fmt.Errorf("invalid migration name %q: use snake_case", name)
+	}
+	return writeMigration(root, domain, name, opsMigrationSkeleton)
+}
+
+// WriteMigration writes body as the domain's next numbered migration named
+// name and returns its root-relative slash path; it never truncates a file.
+func WriteMigration(root, domain, name, body string) (string, error) {
+	return writeMigration(root, domain, name, body)
+}

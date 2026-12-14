@@ -5,13 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/dennys-bd/gonext/internal/generate"
 	"github.com/dennys-bd/gonext/internal/project"
 )
 
-const generateMigrationUsage = "usage: gonext generate migration <domain> <name>"
+const generateMigrationUsage = "usage: gonext generate migration <domain> <name> [--ops]"
 
 const generatePageUsage = "usage: gonext generate page <route> <operationId>  (see gonext routes)"
 
@@ -90,6 +91,8 @@ func parseGenerateArgs(args []string) (generateMode, error) {
 // runGenerateMigration implements `gonext generate migration
 // <domain> <name>` for the generated project in the current directory.
 func runGenerateMigration(args []string) int {
+	withOps := slices.Contains(args, "--ops")
+	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "--ops" })
 	domain, name, err := parseTwoPositionals(args, generateMigrationUsage)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
@@ -107,7 +110,11 @@ func runGenerateMigration(args []string) int {
 		return 1
 	}
 
-	rel, err := generate.Migration(root, domain, name)
+	migrate := generate.Migration
+	if withOps {
+		migrate = generate.MigrationOps
+	}
+	rel, err := migrate(root, domain, name)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1

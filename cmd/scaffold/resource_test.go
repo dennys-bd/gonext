@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -212,5 +214,17 @@ func TestResolveInitials(t *testing.T) {
 func TestRunResource_EditDispatch(t *testing.T) {
 	if got := runResource([]string{"edit", "example", "product"}); got != 1 {
 		t.Errorf("runResource(edit with no operation) = %d, want 1", got)
+	}
+}
+
+func TestProjectRoot_RequiresGonextYAML(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/app\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	_, _, err := projectRoot()
+	if err == nil || !strings.HasPrefix(err.Error(), "no gonext.yaml in ") {
+		t.Errorf("projectRoot: got %v, want the missing-marker error", err)
 	}
 }
