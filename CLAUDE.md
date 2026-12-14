@@ -60,6 +60,8 @@ When the change touches `templates/frontend/` or `golden/frontend/`, the test co
 
 `cmd/scaffold/init_e2e_test.go` is opt-in only (`GONEXT_E2E=1`) since it hits the network and installs real dependencies into a temp dir — it's not part of the fast loop.
 
+CI runs on GitHub Actions. `.github/workflows/ci.yml` runs `make test`, the `golden/frontend` checks (`pnpm typecheck`, `lint`, `test`) and a gitleaks scan of the full history on every pull request and every push to `main`; it is the required check. `.github/workflows/e2e.yml` runs `TestInit_E2E` on pushes to `main`, weekly, on demand, and on pull requests touching the paths it lists; on pull requests it is advisory. A gitleaks false positive goes in the root `.gitleaks.toml` with a comment saying why it is not a secret.
+
 ## Agent flow
 
 These hold for any agent pipeline working a task here (the Hive's stages, `/gonext-flow`):
