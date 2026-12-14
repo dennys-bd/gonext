@@ -36,6 +36,11 @@ func Checks() []Check {
 			Run:  checkGitHooks,
 		},
 		{
+			Name: "generated code",
+			Fix:  "gonext generate, then make openapi",
+			Run:  checkGenerated,
+		},
+		{
 			Name: "database",
 			Fix:  "run through make doctor (mise exec -- gonext doctor); if it still fails, make db-up",
 			Run:  checkDatabase,

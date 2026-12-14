@@ -40,7 +40,7 @@ func checkNames() []string {
 }
 
 func TestChecks_Order(t *testing.T) {
-	want := []string{"agent files", "make targets", "git hooks", "database", "toolchain versions"}
+	want := []string{"agent files", "make targets", "git hooks", "generated code", "database", "toolchain versions"}
 	if got := checkNames(); !slices.Equal(got, want) {
 		t.Errorf("Checks() names = %v, want %v", got, want)
 	}
