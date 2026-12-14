@@ -4,6 +4,7 @@ import { Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
 import { useActionState } from "react";
 import { register } from "./actions";
 
+// Mirrors domain.MinPasswordLength in backend/users/domain/user.go; change both.
 const MIN_PASSWORD_LENGTH = 8;
 
 export function RegisterForm() {
@@ -17,6 +18,7 @@ export function RegisterForm() {
           type="email"
           label="Email"
           autoComplete="email"
+          defaultValue={state.email}
           required
         />
         <PasswordInput

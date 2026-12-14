@@ -60,14 +60,31 @@ describe("register", () => {
 
     const state = await register({}, form("ada@example.com", "hunter22"));
 
-    expect(state).toEqual({ error: detail });
+    expect(state).toEqual({ error: detail, email: "ada@example.com" });
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a generic error when the backend sends no detail", async () => {
+    registerUser.mockResolvedValue({
+      ...failure(500, ""),
+      error: { status: 500 },
+    } as Awaited<ReturnType<typeof api.users.registerUser>>);
+
+    const state = await register({}, form("ada@example.com", "hunter22"));
+
+    expect(state).toEqual({
+      error: "Could not create the account",
+      email: "ada@example.com",
+    });
   });
 
   it("rejects mismatched passwords without calling the API", async () => {
     const state = await register({}, form("ada@example.com", "hunter22", "x"));
 
-    expect(state).toEqual({ error: "Passwords do not match" });
+    expect(state).toEqual({
+      error: "Passwords do not match",
+      email: "ada@example.com",
+    });
     expect(registerUser).not.toHaveBeenCalled();
   });
 });
