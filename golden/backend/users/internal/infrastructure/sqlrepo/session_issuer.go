@@ -37,7 +37,7 @@ type sessionRow struct {
 	bun.BaseModel `bun:"table:sessions"`
 
 	ID        string    `bun:"id,pk"`
-	UserID    string    `bun:"user_id"`
+	UserID    string    `bun:"user_id" gonext:"references=users.id"`
 	CreatedAt time.Time `bun:"created_at"`
 	ExpiresAt time.Time `bun:"expires_at"`
 }

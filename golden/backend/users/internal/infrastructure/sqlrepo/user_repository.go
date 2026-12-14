@@ -32,7 +32,7 @@ type userRow struct {
 	bun.BaseModel `bun:"table:users"`
 
 	ID              string     `bun:"id,pk"`
-	Email           string     `bun:"email"`
+	Email           string     `bun:"email,unique"`
 	PasswordHash    string     `bun:"password_hash"`
 	Role            string     `bun:"role"`
 	EmailVerifiedAt *time.Time `bun:"email_verified_at"`

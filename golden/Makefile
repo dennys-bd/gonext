@@ -2,7 +2,7 @@
 # the [env] from mise.toml apply even where mise's shell hook never fires: an
 # agent's shell, a git hook run by an IDE, CI. Docker is a host prerequisite,
 # not a mise tool, so `docker compose` runs bare. See AGENTS.md "Toolchains".
-.PHONY: run build test vet tidy migrate openapi openapi-check smoke lint vulncheck db-up db-down frontend-dev frontend-build frontend-test frontend-lint frontend-typecheck frontend-audit secrets-scan hooks-install doctor
+.PHONY: run build test vet tidy migrate makemigrations openapi openapi-check smoke lint vulncheck db-up db-down frontend-dev frontend-build frontend-test frontend-lint frontend-typecheck frontend-audit secrets-scan hooks-install doctor
 
 # A SQLite project has no docker-compose.yml: its database is a file under data/.
 HAS_DB_CONTAINER := $(wildcard docker-compose.yml)
@@ -56,6 +56,9 @@ endif
 
 migrate: ## Apply pending migrations to the local database
 	mise exec -- gonext migrate
+
+makemigrations: ## Write each domain's next migration from its Bun models
+	mise exec -- gonext makemigrations
 
 smoke: ## Migrate the local database, build/run the server, run the Bruno collection against it, then stop the server
 	@$(if $(HAS_DB_CONTAINER),docker compose up -d --wait db &&) \
