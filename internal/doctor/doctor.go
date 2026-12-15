@@ -2,7 +2,14 @@
 // the guardrails gonext scaffolded into it.
 package doctor
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/dennys-bd/gonext/internal/project"
+)
 
 // Check is one setup or guardrail verification run against a project root.
 type Check struct {
@@ -11,10 +18,11 @@ type Check struct {
 	Run  func(ctx context.Context, root string) error
 }
 
-// Result is the outcome of one Check; Err is nil when it passed.
+// Result is the outcome of one Check; Err is nil when it passed or was skipped.
 type Result struct {
-	Check Check
-	Err   error
+	Check   Check
+	Err     error
+	Skipped bool
 }
 
 // Checks returns the checks gonext doctor runs, in output order.
@@ -58,11 +66,26 @@ func Checks() []Check {
 	}
 }
 
-// RunAll runs every check against root without stopping at a failure.
-func RunAll(ctx context.Context, root string, checks []Check) []Result {
+// RunAll runs every check against root except those named in skip, without
+// stopping at a failure. A skip name no check has is an error, and nothing runs.
+func RunAll(ctx context.Context, root string, checks []Check, skip []string) ([]Result, error) {
+	names := make([]string, 0, len(checks))
+	for _, c := range checks {
+		names = append(names, c.Name)
+	}
+	for _, s := range skip {
+		if !slices.Contains(names, s) {
+			return nil, fmt.Errorf("%s: doctor.skip: unknown check %q: use %s", project.ConfigFile, s, strings.Join(names, ", "))
+		}
+	}
+
 	results := make([]Result, 0, len(checks))
 	for _, c := range checks {
+		if slices.Contains(skip, c.Name) {
+			results = append(results, Result{Check: c, Skipped: true})
+			continue
+		}
 		results = append(results, Result{Check: c, Err: c.Run(ctx, root)})
 	}
-	return results
+	return results, nil
 }
