@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/dennys-bd/gonext/internal/migrate"
@@ -21,8 +22,12 @@ func TestInit_E2E(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "e2e-app")
 
-	if code := runInit([]string{"e2e-app", dest}); code != 0 {
-		t.Fatalf("runInit: expected exit code 0, got %d", code)
+	database := os.Getenv("GONEXT_E2E_DB")
+	if database == "" {
+		database = "postgres"
+	}
+	if code := runInit([]string{"e2e-app", dest, "--database=" + database}); code != 0 {
+		t.Fatalf("runInit --database=%s: expected exit code 0, got %d", database, code)
 	}
 
 	buildCmd := exec.Command("go", "build", "./...")
@@ -78,8 +83,33 @@ func TestInit_E2E(t *testing.T) {
 		t.Fatalf("runResourceCreate(example product title:string price:int): expected exit code 0, got %d", code)
 	}
 
-	if code := runResourceEdit([]string{"example", "product", "--add", "sku:string=unknown", "--rename", "title=name", "--retype", "price:int64", "--unique", "sku", "--index", "name"}); code != 0 {
-		t.Fatalf("runResourceEdit(example product --add sku:string=unknown --rename title=name --retype price:int64 --unique sku --index name): expected exit code 0, got %d", code)
+	editArgs := []string{"example", "product", "--add", "sku:string=unknown", "--rename", "title=name", "--unique", "sku", "--index", "name"}
+	if database != "sqlite" {
+		editArgs = append(editArgs, "--retype", "price:int64")
+	}
+	if code := runResourceEdit(editArgs); code != 0 {
+		t.Fatalf("runResourceEdit(%s): expected exit code 0, got %d", strings.Join(editArgs, " "), code)
+	}
+
+	migrations := filepath.Join(dest, "backend", "example", "migrations")
+	before, err := os.ReadDir(migrations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := runMakemigrations([]string{"example"}); code != 0 {
+		t.Fatalf("runMakemigrations(example): expected exit code 0, got %d", code)
+	}
+	if after, _ := os.ReadDir(migrations); len(after) != len(before) {
+		t.Errorf("makemigrations wrote a migration right after resource create and edit; want no changes")
+	}
+
+	if os.Getenv("GONEXT_E2E_LIVE") == "1" {
+		// The backend tests below read these; dbtest runs only under ENV=test.
+		t.Setenv("ENV", "test")
+		t.Setenv("DATABASE_URL", e2eDatabaseURL(database, dest))
+		if code := runMigrate([]string{"--yes"}); code != 0 {
+			t.Fatalf("runMigrate against %s: expected exit code 0, got %d", database, code)
+		}
 	}
 
 	backendDir := filepath.Join(dest, "backend")
@@ -109,4 +139,16 @@ func TestInit_E2E(t *testing.T) {
 	if code := runOpenAPI([]string{"--check"}); code != 0 {
 		t.Fatalf("runOpenAPI(--check): expected exit code 0, got %d", code)
 	}
+}
+
+// e2eDatabaseURL is the test database the CI services (or, for sqlite, a
+// file under the project) provide.
+func e2eDatabaseURL(database, dest string) string {
+	switch database {
+	case "mysql":
+		return "mysql://app:app@localhost:3306/app_test"
+	case "sqlite":
+		return "file:" + filepath.Join(dest, "data", "app_test.db") + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_txlock=immediate"
+	}
+	return "postgres://app:app@localhost:5432/app_test?sslmode=disable"
 }

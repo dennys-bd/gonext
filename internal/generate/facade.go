@@ -22,7 +22,7 @@ type facadeInfo struct {
 
 func facadeImports(m resourceModel) []string {
 	base := m.Module + "/backend/" + m.Domain + "/internal/"
-	return []string{base + "application", base + "infrastructure/postgres", base + "presentation"}
+	return []string{base + "application", base + "infrastructure/sqlrepo", base + "presentation"}
 }
 
 // wireError is the pre-flight failure for a facade the generator cannot
@@ -36,7 +36,7 @@ func wireError(rel string, info facadeInfo, m resourceModel, reason string) erro
 
 func wireStatements(m resourceModel, info facadeInfo) [3]string {
 	return [3]string{
-		m.Camel + "Repo := postgres.New" + m.Pascal + "Repository(" + info.db + ")",
+		m.Camel + "Repo := sqlrepo.New" + m.Pascal + "Repository(" + info.db + ")",
 		m.Camel + "Svc := application.New" + m.Pascal + "Service(" + m.Camel + "Repo)",
 		"presentation.Register" + m.Pascal + "(" + info.api + ", " + m.Camel + "Svc, " + info.logger + ")",
 	}

@@ -8,6 +8,8 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/mattn/go-isatty"
+
+	"github.com/dennys-bd/gonext/internal/project"
 )
 
 // ErrNameRequired is returned when name is empty and stdin is not a
@@ -105,4 +107,23 @@ func PromptInitial(field, typeName string, validate func(string) error) (string,
 		return "", err
 	}
 	return value, nil
+}
+
+// PromptDatabase interactively asks which database the project is built for,
+// defaulting to DatabaseDefault.
+func PromptDatabase() (string, error) {
+	labels := map[string]string{"postgres": "Postgres", "mysql": "MySQL", "sqlite": "SQLite"}
+	database := DatabaseDefault
+	options := make([]huh.Option[string], 0, len(project.Databases))
+	for _, name := range project.Databases {
+		options = append(options, huh.NewOption(labels[name], name))
+	}
+	field := huh.NewSelect[string]().
+		Title("Database").
+		Options(options...).
+		Value(&database)
+	if err := huh.NewForm(huh.NewGroup(field)).Run(); err != nil {
+		return "", err
+	}
+	return database, nil
 }

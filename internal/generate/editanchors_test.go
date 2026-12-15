@@ -42,11 +42,11 @@ func anchorEdit(t *testing.T, root string, spec ResourceEditSpec) (map[string]st
 
 const (
 	relEntity = "backend/example/domain/product.go"
-	relRepo   = "backend/example/internal/infrastructure/postgres/product_repository.go"
+	relRepo   = "backend/example/internal/infrastructure/sqlrepo/product_repository.go"
 	relSvc    = "backend/example/internal/application/product_service.go"
 	relPres   = "backend/example/internal/presentation/product.go"
 	relMemT   = "backend/example/internal/infrastructure/memory/product_repository_test.go"
-	relPgT    = "backend/example/internal/infrastructure/postgres/product_repository_test.go"
+	relPgT    = "backend/example/internal/infrastructure/sqlrepo/product_repository_test.go"
 )
 
 func assertContains(t *testing.T, files map[string]string, rel string, subs ...string) {
@@ -66,7 +66,7 @@ func TestAnchors_Add(t *testing.T) {
 	assertContains(t, files, relEntity, "Sku       string\n\tCreatedAt time.Time")
 	assertContains(t, files, relRepo, "Sku       string    `bun:\"sku\"`", "Sku:       product.Sku,", "Sku:       row.Sku,", `Column("title", "price", "sku", "updated_at")`)
 	assertContains(t, files, relSvc, "Sku:       sku,")
-	assertContains(t, files, relPres, "Sku   string `json:\"sku\" minLength:\"1\"`", "Sku       string    `json:\"sku\"`", "Sku:       product.Sku,")
+	assertContains(t, files, relPres, "Sku   string `json:\"sku\" minLength:\"1\" maxLength:\"255\"`", "Sku       string    `json:\"sku\"`", "Sku:       product.Sku,")
 	assertContains(t, files, relMemT, `Sku:       "demo",`, `Sku:       "demo-updated",`)
 }
 

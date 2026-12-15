@@ -56,7 +56,7 @@ func NewUserRepository() *UserRepository {
 
 // Create stores u, keyed by its ID, or returns
 // domain.ErrEmailTaken if another account already uses its email —
-// mirroring the unique constraint the Postgres adapter relies on.
+// mirroring the unique constraint the SQL adapter relies on.
 func (r *UserRepository) Create(_ context.Context, u domain.User) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

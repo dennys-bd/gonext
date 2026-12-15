@@ -24,9 +24,9 @@ import (
 	"time"
 
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/pgdialect"
 
 	"[MODULE-PATH]/backend/internal/config"
+	"[MODULE-PATH]/backend/internal/database"
 	"[MODULE-PATH]/backend/internal/openapi"
 )
 
@@ -57,7 +57,7 @@ func main() {
 		RateLimitBurst:  40,
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	db := bun.NewDB(sql.OpenDB(offlineConnector{}), pgdialect.New())
+	db := bun.NewDB(sql.OpenDB(offlineConnector{}), database.Dialect())
 
 	spec, err := openapi.Initialize(cfg, logger, db)
 	if err != nil {

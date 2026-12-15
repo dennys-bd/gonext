@@ -6,4 +6,4 @@ ENV = "test"
 # The database `make test` migrates and runs the backend suite against.
 # dbtest refuses to run outside ENV=test, so a bare `go test` in a dev
 # shell skips these tests instead of touching the dev database.
-DATABASE_URL = "postgres://app:app@localhost:5432/app_test?sslmode=disable"
+DATABASE_URL = "[DATABASE-URL-TEST]"

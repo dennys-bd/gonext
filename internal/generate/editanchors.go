@@ -384,7 +384,7 @@ func (r *anchorRun) requireMappings(found map[string]int) {
 	}
 	for _, tn := range need {
 		decl := r.load.fileOf(tn.Pos())
-		pkgDir := "backend/" + r.load.domain + "/internal/infrastructure/postgres"
+		pkgDir := "backend/" + r.load.domain + "/internal/infrastructure/sqlrepo"
 		if tn == r.res.item {
 			pkgDir = decl.rel[:strings.LastIndex(decl.rel, "/")]
 		}

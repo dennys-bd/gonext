@@ -45,6 +45,12 @@ When implementing a new endpoint or changing an existing one's request/response 
 
 The `bru` CLI (`npm:@usebruno/cli`) is pinned in `mise.toml` and provisioned by `mise install`, like every other toolchain — see *Toolchains* above for why it is invoked via `mise exec --`.
 
+## Database and migrations
+
+This project runs on [DATABASE], recorded in `gonext.yaml`; `gonext` reads it back, so do not edit it. Each domain's migrations live in `backend/<domain>/migrations/` and are written as `dbmigrate.Operations` (`CreateTable`, `AddColumn`, `CreateIndex`, …). gonext renders them for the database at `make migrate`, so never write dialect SQL where an operation exists; `dbmigrate.RunSQL` is the escape hatch, and `makemigrations` does not track it.
+
+After changing a Bun model in `internal/infrastructure/sqlrepo/`, run `make makemigrations` to write the next migration, read it, then `make migrate`. A unique column is `bun:"col,unique"`, a foreign key `gonext:"references=table.id"` (`:cascade` to cascade deletes). `gonext resource edit` writes its own migration; run neither on top of the other for the same change.
+
 ## Guarding an endpoint
 
 Routes are registered on an `httpx.Group`, which owns the path prefix, the OpenAPI tag, and the error policy that every operation on the track shares. `httpx` is `github.com/dennys-bd/gonext/core/httpx`, a dependency of this project rather than code it owns, so third-party packages can mount routes on the same group type. Never call `huma.Register` — a `forbidigo` lint rule forbids it, because the group and `httpx.Register` are what give a handler a `*httpx.Ctx`.

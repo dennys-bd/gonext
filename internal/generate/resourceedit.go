@@ -46,6 +46,9 @@ func EditResource(ctx context.Context, root string, spec ResourceEditSpec) (Reso
 	if err != nil {
 		return result, err
 	}
+	if err := checkDialect(spec.Database, res.table, ops); err != nil {
+		return result, err
+	}
 	overlay := map[string][]byte{}
 	if len(ops.renames) > 0 {
 		if overlay, err = applyEdits(load, renameEdits(load, res, ops.renames), nil); err != nil {
@@ -76,7 +79,7 @@ func EditResource(ctx context.Context, root string, spec ResourceEditSpec) (Reso
 	if err != nil {
 		return result, err
 	}
-	body, err := renderEditMigration(editMigrationName(res.table, ops), editStatements(res.table, ops))
+	body, err := renderEditMigration(res.table, ops)
 	if err != nil {
 		return result, err
 	}

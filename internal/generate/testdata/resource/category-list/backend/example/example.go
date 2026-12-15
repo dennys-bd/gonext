@@ -10,7 +10,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"golden-app/backend/example/internal/application"
-	"golden-app/backend/example/internal/infrastructure/postgres"
+	"golden-app/backend/example/internal/infrastructure/sqlrepo"
 	"golden-app/backend/example/internal/presentation"
 )
 
@@ -18,11 +18,11 @@ import (
 // its HTTP endpoints on api, backed by db. Unmapped errors are logged
 // through logger.
 func Register(api huma.API, db *bun.DB, logger *slog.Logger) error {
-	repo := postgres.NewStubRepository(db)
+	repo := sqlrepo.NewStubRepository(db)
 	svc := application.NewStubService(repo)
 	presentation.RegisterStub(api, svc, logger)
 
-	categoryRepo := postgres.NewCategoryRepository(db)
+	categoryRepo := sqlrepo.NewCategoryRepository(db)
 	categorySvc := application.NewCategoryService(categoryRepo)
 	presentation.RegisterCategory(api, categorySvc, logger)
 	return nil

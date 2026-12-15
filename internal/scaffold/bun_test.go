@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -44,7 +45,7 @@ func TestBunPins(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := BunPins(tt.graph)
+			got, err := BunPins(tt.graph, "postgres")
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("BunPins() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -52,5 +53,19 @@ func TestBunPins(t *testing.T) {
 				t.Errorf("BunPins() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestBunPins_PerDatabase(t *testing.T) {
+	graph := "github.com/dennys-bd/gonext@v0.0.0 github.com/uptrace/bun@v1.2.18\n"
+	for database, dialect := range map[string]string{"postgres": "pgdialect", "mysql": "mysqldialect", "sqlite": "sqlitedialect"} {
+		got, err := BunPins(graph, database)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"github.com/uptrace/bun@v1.2.18", "github.com/uptrace/bun/dialect/" + dialect + "@v1.2.18"}
+		if !slices.Equal(got, want) {
+			t.Errorf("BunPins(%s) = %v, want %v", database, got, want)
+		}
 	}
 }

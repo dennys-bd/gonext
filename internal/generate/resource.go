@@ -42,8 +42,8 @@ func goTargets(m resourceModel, migrationRel string) []goTarget {
 		{path.Join(base, "internal/application", m.Name+"_service_test.go"), "service_test.go.tmpl"},
 		{path.Join(base, "internal/infrastructure/memory", m.Name+"_repository.go"), "memory.go.tmpl"},
 		{path.Join(base, "internal/infrastructure/memory", m.Name+"_repository_test.go"), "memory_test.go.tmpl"},
-		{path.Join(base, "internal/infrastructure/postgres", m.Name+"_repository.go"), "postgres.go.tmpl"},
-		{path.Join(base, "internal/infrastructure/postgres", m.Name+"_repository_test.go"), "postgres_test.go.tmpl"},
+		{path.Join(base, "internal/infrastructure/sqlrepo", m.Name+"_repository.go"), "sqlrepo.go.tmpl"},
+		{path.Join(base, "internal/infrastructure/sqlrepo", m.Name+"_repository_test.go"), "sqlrepo_test.go.tmpl"},
 		{path.Join(base, "internal/presentation", m.Name+".go"), "presentation.go.tmpl"},
 		{path.Join(base, "internal/presentation", m.Name+"_test.go"), "presentation_test.go.tmpl"},
 		{migrationRel, "migration.go.tmpl"},
@@ -193,7 +193,7 @@ func newPackages(root string, m resourceModel) map[string]bool {
 		"domain":       "domain",
 		"application":  "internal/application",
 		"memory":       "internal/infrastructure/memory",
-		"postgres":     "internal/infrastructure/postgres",
+		"sqlrepo":      "internal/infrastructure/sqlrepo",
 		"presentation": "internal/presentation",
 	}
 	out := map[string]bool{}

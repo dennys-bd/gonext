@@ -44,7 +44,7 @@ func (r *{{.Pascal}}Repository) Get(_ context.Context, id string) (domain.{{.Pas
 }
 {{end}}{{if .Op.List}}
 // List returns up to limit {{.PluralPascal}} after skipping offset, newest first
-// then by id, matching the Postgres adapter's order.
+// then by id, matching the SQL adapter's order.
 func (r *{{.Pascal}}Repository) List(_ context.Context, limit, offset int) ([]domain.{{.Pascal}}, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

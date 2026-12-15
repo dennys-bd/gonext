@@ -1,5 +1,5 @@
-// Package database provides the cross-cutting Postgres connection pool
-// shared by every domain: Connect builds a pgx-backed pool and hands back a
+// Package database provides the cross-cutting connection pool shared by
+// every domain: Connect opens the project's database and hands back a
 // *bun.DB for domains to query through.
 package database
 
@@ -8,15 +8,12 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
+	"io"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/pgdialect"
 )
 
-// Connect builds a pgxpool.Pool for dsn and returns it as a *bun.DB, still
-// backed by pgxpool underneath, with no circuit breaker.
+// Connect opens the database at dsn as a *bun.DB, with no circuit breaker.
 func Connect(ctx context.Context, dsn string) (*bun.DB, error) {
 	return ConnectWithBreaker(ctx, dsn, nil)
 }
@@ -24,25 +21,19 @@ func Connect(ctx context.Context, dsn string) (*bun.DB, error) {
 // ConnectWithBreaker is Connect with every call gated by b, which rejects
 // them with ErrUnavailable while open; a nil b disables the gate.
 func ConnectWithBreaker(ctx context.Context, dsn string, b *Breaker) (*bun.DB, error) {
-	poolCfg, err := pgxpool.ParseConfig(dsn)
+	connector, err := newConnector(ctx, dsn)
 	if err != nil {
-		return nil, fmt.Errorf("parsing database url: %w", err)
+		return nil, err
 	}
-
-	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
-	if err != nil {
-		return nil, fmt.Errorf("creating connection pool: %w", err)
-	}
-
-	connector := stdlib.GetPoolConnector(pool)
 	if b != nil {
 		connector = gatedConnector{inner: connector, breaker: b}
 	}
 	sqldb := sql.OpenDB(connector)
-	// No idle connections: pgxpool owns pooling, and every statement, BEGIN
-	// and ping must reach Connector.Connect, which is where the breaker gates.
+	// No idle connections: every statement, BEGIN and ping must reach
+	// Connector.Connect, which is where the breaker gates.
 	sqldb.SetMaxIdleConns(0)
-	db := bun.NewDB(sqldb, pgdialect.New())
+	configurePool(sqldb)
+	db := bun.NewDB(sqldb, Dialect())
 
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
@@ -67,3 +58,11 @@ func (c gatedConnector) Connect(ctx context.Context) (driver.Conn, error) {
 }
 
 func (c gatedConnector) Driver() driver.Driver { return c.inner.Driver() }
+
+// Close releases the inner connector's pool; sql.DB.Close calls it.
+func (c gatedConnector) Close() error {
+	if closer, ok := c.inner.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
+}

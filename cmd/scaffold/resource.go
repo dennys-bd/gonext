@@ -114,7 +114,7 @@ func runResourceCreate(args []string) int {
 		return 1
 	}
 
-	root, err := projectRoot()
+	root, _, err := projectRoot()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
@@ -146,13 +146,18 @@ func runResourceCreate(args []string) int {
 	return 0
 }
 
-// projectRoot resolves the generated project's root from the current directory.
-func projectRoot() (string, error) {
+// projectRoot returns the generated project's root and its gonext.yaml.
+func projectRoot() (string, project.Config, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return "", err
+		return "", project.Config{}, err
 	}
-	return project.Root(cwd)
+	root, err := project.Root(cwd)
+	if err != nil {
+		return "", project.Config{}, err
+	}
+	cfg, err := project.Load(root)
+	return root, cfg, err
 }
 
 // parseResourceEditArgs parses `gonext resource edit`'s arguments:
@@ -226,11 +231,12 @@ func runResourceEdit(args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
-	root, err := projectRoot()
+	root, cfg, err := projectRoot()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
+	spec.Database = cfg.Database
 	ctx := context.Background()
 	result, err := generate.EditResource(ctx, root, spec)
 	printEditResult(result)

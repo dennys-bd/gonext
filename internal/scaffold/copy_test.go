@@ -18,7 +18,7 @@ var fixtureFS embed.FS
 func TestCopy_SubstitutesTextFiles(t *testing.T) {
 	dest := t.TempDir()
 
-	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", nil); err != nil {
+	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -54,7 +54,7 @@ func TestCopy_SubstitutesTextFiles(t *testing.T) {
 func TestCopy_NoTokenSurvives(t *testing.T) {
 	dest := t.TempDir()
 
-	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", nil); err != nil {
+	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -82,7 +82,7 @@ func TestCopy_NoTokenSurvives(t *testing.T) {
 func TestCopy_BinaryFileUnchanged(t *testing.T) {
 	dest := t.TempDir()
 
-	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", nil); err != nil {
+	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -102,7 +102,7 @@ func TestCopy_BinaryFileUnchanged(t *testing.T) {
 func TestCopy_WritesWritableFiles(t *testing.T) {
 	dest := t.TempDir()
 
-	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", nil); err != nil {
+	if err := Copy(fixtureFS, "testdata/fixture", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -130,7 +130,7 @@ func TestCopy_SkipsGoModAndGoSum(t *testing.T) {
 	}
 
 	dest := t.TempDir()
-	if err := Copy(os.DirFS(src), ".", dest, "my-app", nil); err != nil {
+	if err := Copy(os.DirFS(src), ".", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -164,7 +164,7 @@ func TestCopy_SkipsUnselectedAgentPaths(t *testing.T) {
 	}
 
 	dest := t.TempDir()
-	if err := Copy(os.DirFS(src), ".", dest, "my-app", []string{"copilot"}); err != nil {
+	if err := Copy(os.DirFS(src), ".", dest, "my-app", Options{Agents: []string{"copilot"}}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 
@@ -186,7 +186,7 @@ func TestCopy_SkipsUnselectedAgentPaths(t *testing.T) {
 func scaffoldDest(t *testing.T) string {
 	t.Helper()
 	dest := t.TempDir()
-	if err := Copy(gonext.Templates, "templates", dest, "my-app", nil); err != nil {
+	if err := Copy(gonext.Templates, "templates", dest, "my-app", Options{}); err != nil {
 		t.Fatalf("Copy: unexpected error: %v", err)
 	}
 	return dest

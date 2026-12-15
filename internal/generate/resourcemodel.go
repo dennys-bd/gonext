@@ -21,25 +21,27 @@ var AllOps = []string{"create", "get", "list", "update", "delete"}
 var resourceNameRE = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // fieldType is one row of the field grammar: how a token type renders in
-// Go, SQL, Huma tags and the sample literals the generated tests use.
+// Go, the migration, Huma tags and the sample literals the generated tests use.
 type fieldType struct {
-	Token, Go, Column, HumaTags, JSONFormat    string
+	Token, Go, HumaTags, JSONFormat string
+	// Op is the dbmigrate.ColumnType name the migration declares.
+	Op                                         string
 	GoSample, GoUpdated, BruSample, BruUpdated string
 	ImportsTime                                bool
 }
 
 var fieldTypes = map[string]fieldType{
-	"string": {Token: "string", Go: "string", Column: "text NOT NULL", HumaTags: `minLength:"1"`,
+	"string": {Token: "string", Go: "string", Op: "String", HumaTags: `minLength:"1" maxLength:"255"`,
 		GoSample: `"demo"`, GoUpdated: `"demo-updated"`, BruSample: `"demo"`, BruUpdated: `"demo-updated"`},
-	"int": {Token: "int", Go: "int", Column: "integer NOT NULL",
+	"int": {Token: "int", Go: "int", Op: "Int",
 		GoSample: "42", GoUpdated: "43", BruSample: "42", BruUpdated: "43"},
-	"int64": {Token: "int64", Go: "int64", Column: "bigint NOT NULL", JSONFormat: "int64",
+	"int64": {Token: "int64", Go: "int64", Op: "BigInt", JSONFormat: "int64",
 		GoSample: "int64(42)", GoUpdated: "int64(43)", BruSample: "42", BruUpdated: "43"},
-	"float": {Token: "float", Go: "float64", Column: "double precision NOT NULL",
+	"float": {Token: "float", Go: "float64", Op: "Float",
 		GoSample: "9.5", GoUpdated: "10.5", BruSample: "9.5", BruUpdated: "10.5"},
-	"bool": {Token: "bool", Go: "bool", Column: "boolean NOT NULL",
+	"bool": {Token: "bool", Go: "bool", Op: "Bool",
 		GoSample: "true", GoUpdated: "false", BruSample: "true", BruUpdated: "false"},
-	"time": {Token: "time", Go: "time.Time", Column: "timestamptz NOT NULL", JSONFormat: "date-time",
+	"time": {Token: "time", Go: "time.Time", Op: "Time", JSONFormat: "date-time",
 		GoSample: "time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)", GoUpdated: "time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)",
 		BruSample: `"2026-01-02T03:04:05Z"`, BruUpdated: `"2026-02-03T04:05:06Z"`, ImportsTime: true},
 }
@@ -116,7 +118,6 @@ type resourceModel struct {
 	OpID                               map[string]string
 	BodySample, BodyUpdated            string
 	Fields                             []resourceField
-	ColumnWidth                        int
 	HasFields, ImportsTime, AnySecured bool
 	Op, Secured                        opSet
 	NewPackages                        map[string]bool
@@ -265,7 +266,6 @@ func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error)
 		SessionVar:   camelCase(spec.Domain) + "SessionCookie",
 		IDVar:        camelCase(spec.Name) + "Id",
 		Fields:       fields,
-		ColumnWidth:  len("created_at"),
 		HasFields:    len(fields) > 0,
 		Secured:      secured,
 		AnySecured:   secured != opSet{},
@@ -290,7 +290,6 @@ func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error)
 		m.Fields[i].BruExpect = bruExpect(f, f.Type.BruSample)
 		m.Fields[i].BruExpectUpdated = bruExpect(f, f.Type.BruUpdated)
 		m.ImportsTime = m.ImportsTime || f.Type.ImportsTime
-		m.ColumnWidth = max(m.ColumnWidth, len(f.Column))
 		sample = append(sample, `"`+f.Camel+`": `+f.Type.BruSample)
 		updated = append(updated, `"`+f.Camel+`": `+f.Type.BruUpdated)
 	}

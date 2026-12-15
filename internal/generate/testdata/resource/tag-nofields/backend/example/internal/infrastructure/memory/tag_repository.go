@@ -42,7 +42,7 @@ func (r *TagRepository) Get(_ context.Context, id string) (domain.Tag, error) {
 }
 
 // List returns up to limit Tags after skipping offset, newest first
-// then by id, matching the Postgres adapter's order.
+// then by id, matching the SQL adapter's order.
 func (r *TagRepository) List(_ context.Context, limit, offset int) ([]domain.Tag, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
