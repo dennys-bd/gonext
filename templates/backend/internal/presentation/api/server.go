@@ -8,7 +8,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humaecho"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
+	"github.com/dennys-bd/gonext/core/logging"
 	"github.com/dennys-bd/gonext/core/security"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -27,11 +29,8 @@ func NewEcho(logger *slog.Logger, cfg config.Config) (*echo.Echo, error) {
 	e := echo.New()
 	e.IPExtractor = extractor
 	e.Use(middleware.Recover())
-	e.Use(dropInvalidRequestID)
-	e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
-		RequestIDHandler: attachRequestID,
-	}))
-	e.Use(NewLoggingMiddleware(logger))
+	e.Use(logging.RequestID())
+	e.Use(logging.RequestLogger(logger))
 	e.Use(security.Headers(security.HeadersConfig{
 		HSTS:    !config.IsRelaxedEnv(cfg.Env),
 		SkipCSP: []string{"/docs"},
@@ -47,7 +46,7 @@ func NewEcho(logger *slog.Logger, cfg config.Config) (*echo.Echo, error) {
 // NewHumaAPI wraps e in a Huma API that domains register their
 // endpoints against, publishing the session security scheme and
 // installing the auth middleware that enforces it.
-func NewHumaAPI(e *echo.Echo, resolver auth.Resolver, cfg AuthConfig, logger *slog.Logger) huma.API {
+func NewHumaAPI(e *echo.Echo, resolver auth.Resolver, cfg httpauth.Config, logger *slog.Logger) huma.API {
 	humaConfig := huma.DefaultConfig("Backend API", "0.1.0")
 	humaConfig.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		auth.SchemeName: {
@@ -59,14 +58,14 @@ func NewHumaAPI(e *echo.Echo, resolver auth.Resolver, cfg AuthConfig, logger *sl
 	}
 
 	api := humaecho.NewV4(e, humaConfig)
-	api.UseMiddleware(NewAuthMiddleware(api, resolver, cfg, logger))
+	api.UseMiddleware(httpauth.Middleware(api, resolver, cfg, logger))
 	return api
 }
 
 // NewServer builds the shared Echo router wrapped in a Huma API. Domains
 // call httpx.Register against the returned huma.API; main.go owns starting
 // the returned *echo.Echo.
-func NewServer(logger *slog.Logger, resolver auth.Resolver, authCfg AuthConfig, cfg config.Config) (*echo.Echo, huma.API, error) {
+func NewServer(logger *slog.Logger, resolver auth.Resolver, authCfg httpauth.Config, cfg config.Config) (*echo.Echo, huma.API, error) {
 	e, err := NewEcho(logger, cfg)
 	if err != nil {
 		return nil, nil, err

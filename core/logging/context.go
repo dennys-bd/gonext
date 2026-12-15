@@ -13,8 +13,8 @@ func WithRequestID(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, requestIDKey{}, id)
 }
 
-// RequestID returns the id WithRequestID stored in ctx, if any.
-func RequestID(ctx context.Context) (string, bool) {
+// RequestIDFrom returns the id WithRequestID stored in ctx, if any.
+func RequestIDFrom(ctx context.Context) (string, bool) {
 	id, ok := ctx.Value(requestIDKey{}).(string)
 	return id, ok
 }
@@ -30,7 +30,7 @@ type requestIDHandler struct {
 }
 
 func (h requestIDHandler) Handle(ctx context.Context, r slog.Record) error {
-	if id, ok := RequestID(ctx); ok {
+	if id, ok := RequestIDFrom(ctx); ok {
 		r.AddAttrs(slog.String("request_id", id))
 	}
 	return h.Handler.Handle(ctx, r)

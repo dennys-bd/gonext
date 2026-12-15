@@ -1,4 +1,4 @@
-package api_test
+package httpauth_test
 
 import (
 	"context"
@@ -13,11 +13,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"github.com/dennys-bd/gonext/core/httpx"
-	"github.com/labstack/echo/v4"
-
-	"[PROJECT-NAME]/backend/internal/presentation/api"
 )
 
 // errBackendDown stands in for an infrastructure failure, not a bad credential.
@@ -48,14 +46,14 @@ type probeOutput struct {
 
 // newProbeAPI mounts one operation with the given security rule,
 // guarded by the middleware backed by resolver.
-func newProbeAPI(t *testing.T, security []map[string][]string, resolver auth.Resolver) humatest.TestAPI {
+func newProbeAPI(t *testing.T, security []map[string][]string, resolver auth.Resolver, cfg httpauth.Config) humatest.TestAPI {
 	t.Helper()
 
 	_, testAPI := humatest.New(t)
-	testAPI.UseMiddleware(api.NewAuthMiddleware(
+	testAPI.UseMiddleware(httpauth.Middleware(
 		testAPI,
 		resolver,
-		api.ProvideAuthConfig(),
+		cfg,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	))
 
@@ -74,7 +72,7 @@ func newProbeAPI(t *testing.T, security []map[string][]string, resolver auth.Res
 	return testAPI
 }
 
-func TestAuthMiddleware(t *testing.T) {
+func TestMiddleware(t *testing.T) {
 	admin := auth.Identity{UserID: "u-1", Role: "admin", Permissions: []string{"posts:delete"}}
 	good := fakeResolver{token: "valid", identity: admin}
 
@@ -183,7 +181,7 @@ func TestAuthMiddleware(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			probeAPI := newProbeAPI(t, tt.security, tt.resolver)
+			probeAPI := newProbeAPI(t, tt.security, tt.resolver, httpauth.DefaultConfig())
 
 			var resp *httptest.ResponseRecorder
 			if tt.cookie == "" {
@@ -210,19 +208,37 @@ func TestAuthMiddleware(t *testing.T) {
 	}
 }
 
-func TestNewHumaAPI_PublishesSecurityScheme(t *testing.T) {
-	humaAPI := api.NewHumaAPI(
-		echo.New(),
-		fakeResolver{token: "valid"},
-		api.ProvideAuthConfig(),
-		slog.New(slog.NewTextHandler(io.Discard, nil)),
-	)
-
-	scheme, ok := humaAPI.OpenAPI().Components.SecuritySchemes[auth.SchemeName]
-	if !ok {
-		t.Fatalf("expected a %q security scheme in the OpenAPI document", auth.SchemeName)
+func TestMiddleware_Bearer(t *testing.T) {
+	good := fakeResolver{token: "valid", identity: auth.Identity{UserID: "u-1"}}
+	tests := []struct {
+		name        string
+		allowBearer bool
+		wantStatus  int
+	}{
+		{name: "accepted when allowed", allowBearer: true, wantStatus: http.StatusOK},
+		{name: "ignored by default", allowBearer: false, wantStatus: http.StatusUnauthorized},
 	}
-	if scheme.Type != "apiKey" || scheme.In != "cookie" || scheme.Name != auth.DefaultCookieName {
-		t.Errorf("unexpected scheme: %+v", scheme)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := httpauth.Config{CookieName: auth.DefaultCookieName, AllowBearer: tt.allowBearer}
+			probeAPI := newProbeAPI(t, auth.Required(), good, cfg)
+
+			resp := probeAPI.Get("/probe", "Authorization: Bearer valid")
+
+			if resp.Code != tt.wantStatus {
+				t.Fatalf("expected %d, got %d: %s", tt.wantStatus, resp.Code, resp.Body.String())
+			}
+		})
+	}
+}
+
+func TestMiddleware_EmptyCookieNameFailsClosed(t *testing.T) {
+	good := fakeResolver{token: "valid", identity: auth.Identity{UserID: "u-1"}}
+	probeAPI := newProbeAPI(t, auth.Required(), good, httpauth.Config{})
+
+	resp := probeAPI.Get("/probe", fmt.Sprintf("Cookie: %s=valid", auth.DefaultCookieName))
+
+	if resp.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d: %s", resp.Code, resp.Body.String())
 	}
 }

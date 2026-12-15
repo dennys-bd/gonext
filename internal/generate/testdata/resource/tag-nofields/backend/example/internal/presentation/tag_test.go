@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
 
 	"golden-app/backend/example/domain"
 	"golden-app/backend/example/internal/application"
 	"golden-app/backend/example/internal/infrastructure/memory"
-	apipkg "golden-app/backend/internal/presentation/api"
 )
 
 // tagRejectingResolver stands in for a provider with no valid sessions.
@@ -40,7 +40,7 @@ func newTagTestAPI(t *testing.T, resolver auth.Resolver) (humatest.TestAPI, *mem
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	_, api := humatest.New(t)
-	api.UseMiddleware(apipkg.NewAuthMiddleware(api, resolver, apipkg.ProvideAuthConfig(), logger))
+	api.UseMiddleware(httpauth.Middleware(api, resolver, httpauth.DefaultConfig(), logger))
 
 	repo := memory.NewTagRepository()
 	RegisterTag(api, application.NewTagService(repo), logger)

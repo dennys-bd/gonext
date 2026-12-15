@@ -4,11 +4,18 @@ import (
 	"log/slog"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/dennys-bd/gonext/core/logging"
 	"github.com/uptrace/bun"
 
 	"golden-app/backend/internal/config"
 	"golden-app/backend/internal/database"
 )
+
+// ProvideLogger builds the application logger from cfg's LogLevel and
+// LogFormat.
+func ProvideLogger(cfg config.Config) *slog.Logger {
+	return logging.New(logging.Config{Level: cfg.LogLevel, Format: cfg.LogFormat})
+}
 
 // HealthzRegistered is a marker wire depends on to sequence RegisterHealthz's
 // side-effecting call into the generated injector.

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 )
 
 // ErrSessionInvalid is returned for a missing, unknown, or expired session token.

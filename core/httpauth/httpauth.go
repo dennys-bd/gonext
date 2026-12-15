@@ -1,4 +1,6 @@
-package api
+// Package httpauth enforces the security rule each Huma operation declares,
+// resolving the request's credential through an auth.Resolver.
+package httpauth
 
 import (
 	"errors"
@@ -7,35 +9,35 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 )
 
 // bearerPrefix is the scheme prefix on an Authorization header.
 const bearerPrefix = "Bearer "
 
-// AuthConfig is the middleware's transport policy: where a credential
-// is read from. It is policy rather than contract — no provider needs
-// it — so it lives here rather than in the published auth module.
-type AuthConfig struct {
-	// CookieName is the cookie the credential travels in.
+// Config is the middleware's transport policy: where a credential is
+// read from. No provider needs it, so it stays out of core/auth.
+type Config struct {
+	// CookieName is the cookie the credential travels in. Empty matches
+	// no cookie.
 	CookieName string
 	// AllowBearer additionally accepts an Authorization: Bearer header.
-	// Off by default, since the project's only client is a browser.
 	AllowBearer bool
 }
 
-// ProvideAuthConfig returns the default transport policy.
-func ProvideAuthConfig() AuthConfig {
-	return AuthConfig{CookieName: auth.DefaultCookieName, AllowBearer: false}
+// DefaultConfig returns the default transport policy: the
+// auth.DefaultCookieName cookie, and no bearer header.
+func DefaultConfig() Config {
+	return Config{CookieName: auth.DefaultCookieName, AllowBearer: false}
 }
 
-// NewAuthMiddleware returns Huma middleware enforcing each operation's
-// declared Security and injecting the resolved identity. An operation
-// declaring nothing never has its credential read at all.
-func NewAuthMiddleware(
+// Middleware returns Huma middleware enforcing each operation's declared
+// Security and injecting the resolved identity. An operation declaring
+// nothing never has its credential read at all.
+func Middleware(
 	api huma.API,
 	resolver auth.Resolver,
-	cfg AuthConfig,
+	cfg Config,
 	logger *slog.Logger,
 ) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
@@ -82,9 +84,12 @@ func NewAuthMiddleware(
 
 // extractToken pulls the credential off the request. The middleware
 // owns this so that a provider never learns about transport.
-func extractToken(ctx huma.Context, cfg AuthConfig) string {
-	if cookie, err := huma.ReadCookie(ctx, cfg.CookieName); err == nil && cookie != nil && cookie.Value != "" {
-		return cookie.Value
+func extractToken(ctx huma.Context, cfg Config) string {
+	// huma.ReadCookie matches any cookie when given an empty name.
+	if cfg.CookieName != "" {
+		if cookie, err := huma.ReadCookie(ctx, cfg.CookieName); err == nil && cookie != nil && cookie.Value != "" {
+			return cookie.Value
+		}
 	}
 	if cfg.AllowBearer {
 		if header := ctx.Header("Authorization"); strings.HasPrefix(header, bearerPrefix) {

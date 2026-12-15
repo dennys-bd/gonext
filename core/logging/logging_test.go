@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"golden-app/backend/internal/config"
 )
 
 func TestNewLogger_SuppressesBelowConfiguredLevel(t *testing.T) {
 	var buf bytes.Buffer
-	logger := newLogger(config.Config{LogLevel: "info", LogFormat: "json"}, &buf)
+	logger := newLogger(Config{Level: "info", Format: "json"}, &buf)
 
 	logger.Debug("debug message")
 	if buf.Len() != 0 {
@@ -26,7 +24,7 @@ func TestNewLogger_SuppressesBelowConfiguredLevel(t *testing.T) {
 
 func TestNewLogger_JSONFormat(t *testing.T) {
 	var buf bytes.Buffer
-	logger := newLogger(config.Config{LogLevel: "info", LogFormat: "json"}, &buf)
+	logger := newLogger(Config{Level: "info", Format: "json"}, &buf)
 
 	logger.Info("hello", "key", "value")
 
@@ -41,7 +39,7 @@ func TestNewLogger_JSONFormat(t *testing.T) {
 
 func TestNewLogger_PrettyFormat(t *testing.T) {
 	var buf bytes.Buffer
-	logger := newLogger(config.Config{LogLevel: "info", LogFormat: "pretty"}, &buf)
+	logger := newLogger(Config{Level: "info", Format: "pretty"}, &buf)
 
 	logger.Info("hello", "key", "value")
 

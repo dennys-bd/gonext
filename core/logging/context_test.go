@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-
-	"[PROJECT-NAME]/backend/internal/config"
 )
 
 func TestNewLogger_AddsRequestIDFromContext(t *testing.T) {
@@ -21,7 +19,7 @@ func TestNewLogger_AddsRequestIDFromContext(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.format, func(t *testing.T) {
 			var buf bytes.Buffer
-			logger := newLogger(config.Config{LogLevel: "info", LogFormat: tt.format}, &buf)
+			logger := newLogger(Config{Level: "info", Format: tt.format}, &buf)
 
 			logger.InfoContext(WithRequestID(context.Background(), "abc"), "hello")
 
@@ -34,7 +32,7 @@ func TestNewLogger_AddsRequestIDFromContext(t *testing.T) {
 
 func TestNewLogger_OmitsRequestIDWithoutOne(t *testing.T) {
 	var buf bytes.Buffer
-	logger := newLogger(config.Config{LogLevel: "info", LogFormat: "json"}, &buf)
+	logger := newLogger(Config{Level: "info", Format: "json"}, &buf)
 
 	logger.InfoContext(context.Background(), "with context")
 	logger.Info("without context")
@@ -63,11 +61,11 @@ func TestContextHandler_KeepsRequestIDThroughWithAttrsAndWithGroup(t *testing.T)
 	}
 }
 
-func TestRequestID_RoundTrip(t *testing.T) {
-	if _, ok := RequestID(context.Background()); ok {
+func TestRequestIDFrom_RoundTrip(t *testing.T) {
+	if _, ok := RequestIDFrom(context.Background()); ok {
 		t.Fatal("expected no request id in a bare context")
 	}
-	id, ok := RequestID(WithRequestID(context.Background(), "abc"))
+	id, ok := RequestIDFrom(WithRequestID(context.Background(), "abc"))
 	if !ok || id != "abc" {
 		t.Fatalf("expected (abc, true), got (%q, %v)", id, ok)
 	}

@@ -7,6 +7,7 @@
 package openapi
 
 import (
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"github.com/uptrace/bun"
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
@@ -28,8 +29,8 @@ func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, erro
 	}
 	sessionIssuer := users.ProvideSessionIssuer(db)
 	resolver := users.ProvideResolver(sessionIssuer)
-	authConfig := api.ProvideAuthConfig()
-	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
+	httpauthConfig := httpauth.DefaultConfig()
+	humaAPI := api.NewHumaAPI(echo, resolver, httpauthConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
 	breaker := database.ProvideBreaker(cfg, logger)
 	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, breaker, cfg, logger)
