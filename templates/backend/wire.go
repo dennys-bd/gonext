@@ -11,7 +11,6 @@ import (
 	"[PROJECT-NAME]/backend/example"
 	"[PROJECT-NAME]/backend/internal/config"
 	"[PROJECT-NAME]/backend/internal/database"
-	"[PROJECT-NAME]/backend/internal/logging"
 	"[PROJECT-NAME]/backend/internal/presentation/api"
 	"[PROJECT-NAME]/backend/users"
 )
@@ -22,7 +21,7 @@ import (
 func InitializeApp(ctx context.Context) (*App, func(), error) {
 	wire.Build(
 		config.Load,
-		logging.New,
+		api.ProvideLogger,
 		wire.FieldsOf(new(config.Config), "DatabaseURL"),
 		database.ProvideBreaker,
 		database.ProvideDB,

@@ -12,7 +12,6 @@ import (
 	"[PROJECT-NAME]/backend/example"
 	"[PROJECT-NAME]/backend/internal/config"
 	"[PROJECT-NAME]/backend/internal/database"
-	"[PROJECT-NAME]/backend/internal/logging"
 	"[PROJECT-NAME]/backend/internal/presentation/api"
 	"[PROJECT-NAME]/backend/users"
 )
@@ -27,7 +26,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	logger := logging.New(configConfig)
+	logger := api.ProvideLogger(configConfig)
 	echo, err := api.NewEcho(logger, configConfig)
 	if err != nil {
 		return nil, nil, err

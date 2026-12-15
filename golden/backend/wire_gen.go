@@ -12,7 +12,6 @@ import (
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
 	"golden-app/backend/internal/database"
-	"golden-app/backend/internal/logging"
 	"golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users"
 )
@@ -27,7 +26,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	logger := logging.New(configConfig)
+	logger := api.ProvideLogger(configConfig)
 	echo, err := api.NewEcho(logger, configConfig)
 	if err != nil {
 		return nil, nil, err

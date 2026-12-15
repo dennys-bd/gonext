@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humaecho"
 	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/dennys-bd/gonext/core/httpauth"
+	"github.com/dennys-bd/gonext/core/logging"
 	"github.com/dennys-bd/gonext/core/security"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -28,11 +29,8 @@ func NewEcho(logger *slog.Logger, cfg config.Config) (*echo.Echo, error) {
 	e := echo.New()
 	e.IPExtractor = extractor
 	e.Use(middleware.Recover())
-	e.Use(dropInvalidRequestID)
-	e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
-		RequestIDHandler: attachRequestID,
-	}))
-	e.Use(NewLoggingMiddleware(logger))
+	e.Use(logging.RequestID())
+	e.Use(logging.RequestLogger(logger))
 	e.Use(security.Headers(security.HeadersConfig{
 		HSTS:    !config.IsRelaxedEnv(cfg.Env),
 		SkipCSP: []string{"/docs"},
