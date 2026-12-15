@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 )
 
 // bearerPrefix is the scheme prefix on an Authorization header.

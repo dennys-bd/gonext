@@ -13,7 +13,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/dennys-bd/gonext/core/httpx"
 	"github.com/labstack/echo/v4"
 

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 
 	"[PROJECT-NAME]/backend/example/domain"
 	"[PROJECT-NAME]/backend/example/internal/application"

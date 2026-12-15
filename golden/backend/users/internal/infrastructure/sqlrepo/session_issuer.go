@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/uptrace/bun"
 
 	"golden-app/backend/users/domain"

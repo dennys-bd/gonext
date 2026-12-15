@@ -7,7 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/uptrace/bun"
 
 	"golden-app/backend/internal/config"

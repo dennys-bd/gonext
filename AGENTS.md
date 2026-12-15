@@ -21,7 +21,7 @@ Ask whether the feature becomes part of every generated project's own source tre
 
 - **Scaffoldable** — code, config, or Makefile targets that should be copied verbatim into generated projects by `scaffold.Copy()` — goes in `templates/`. The name says it all.
 - **CLI-native** — a capability a generated project invokes but does not vendor, such as a `gonext dev` live-reload subcommand — goes in this repo's `cmd/` (as a new subcommand) and `internal/` (its implementation). Running it from inside any scaffolded project always executes whatever `gonext` is currently installed, never a copy frozen at scaffold time.
-- **Core library** — a small, stable type or interface that generated projects *and* third-party extensions both compile against — goes in a top-level package of this same module (today `auth/`, `dbmigrate/`, `core/security/` and `core/httpx/`, imported as `github.com/dennys-bd/gonext/<path>`). gonext ships as **one module under one version**: the CLI a developer runs and the library their project imports are the same artifact at the same `vX.Y.Z`. Use this only when an implementation has to be writable from outside a generated project — a port scaffolded into `<project>/backend/internal/…` gives every project a distinct type at an `internal`-sealed path, so nobody can implement it externally. The bar is deliberately high: a port with at least two plausible implementations, one of which someone outside this repo might write. Such a package may import only the stdlib and what the generated backend already depends on (today Bun, for `dbmigrate/`; Echo, for `core/security/`; Huma, for `core/httpx/`) — never the CLI's own tree (`huh`, `fsnotify`, …) — so a project taking gonext as a dependency compiles none of the CLI.
+- **Core library** — a small, stable type or interface that generated projects *and* third-party extensions both compile against — goes in a top-level package of this same module (today `core/auth/`, `core/httpx/`, `core/security/` and `dbmigrate/`, imported as `github.com/dennys-bd/gonext/<path>`). gonext ships as **one module under one version**: the CLI a developer runs and the library their project imports are the same artifact at the same `vX.Y.Z`. Use this only when an implementation has to be writable from outside a generated project — a port scaffolded into `<project>/backend/internal/…` gives every project a distinct type at an `internal`-sealed path, so nobody can implement it externally. The bar is deliberately high: a port with at least two plausible implementations, one of which someone outside this repo might write. Such a package may import only the stdlib and what the generated backend already depends on (today Bun, for `dbmigrate/`; Echo, for `core/security/`; Huma, for `core/httpx/`) — never the CLI's own tree (`huh`, `fsnotify`, …) — so a project taking gonext as a dependency compiles none of the CLI.
 
 ## The templates/ ↔ golden/ relationship
 
@@ -51,12 +51,12 @@ which is `go run ./cmd/golden` — it backs up any existing `golden/` to `golden
 Standard `go test`, table-driven, with `-race` in CI-equivalent runs:
 
 ```sh
-go build ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .   # excludes templates/, which never builds standalone
-go vet ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
-go test -race ./auth/... ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
+go build ./cmd/... ./core/... ./dbmigrate/... ./internal/... .   # excludes templates/, which never builds standalone
+go vet ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
+go test -race ./cmd/... ./core/... ./dbmigrate/... ./internal/... .
 ```
 
-`make test` runs exactly that. There is one module, so no separate invocation is needed for `auth/`.
+`make test` runs exactly that. There is one module, so no separate invocation is needed for `core/`.
 
 When the change touches `templates/frontend/` or `golden/frontend/`, the test command is not enough on its own: also run `pnpm typecheck`, `pnpm lint` and `pnpm test` in `golden/frontend/`, then check `git status --short golden/` for anything they left behind (see *Working in golden/ without polluting the fixture*).
 
@@ -73,7 +73,7 @@ These hold for any agent pipeline working a task here (the Hive's stages, `/gone
 
   | Stage | Subagent |
   |---|---|
-  | Code review, Go (`auth/`, `cmd/`, `core/`, `dbmigrate/`, `internal/`, Go under `templates/`) | `ecc:go-reviewer` |
+  | Code review, Go (`cmd/`, `core/`, `dbmigrate/`, `internal/`, Go under `templates/`) | `ecc:go-reviewer` |
   | Code review, frontend (Next.js/TS/React) | `ecc:typescript-reviewer` and `ecc:react-reviewer`, in parallel |
   | Code review, both | every reviewer above, independently, in parallel |
   | E2E, when a user-facing flow changed | `ecc:e2e-runner`, after the code review |

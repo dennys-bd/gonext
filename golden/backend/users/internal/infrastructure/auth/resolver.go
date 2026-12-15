@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	gonextauth "github.com/dennys-bd/gonext/auth"
+	gonextauth "github.com/dennys-bd/gonext/core/auth"
 
 	"golden-app/backend/users/domain"
 )

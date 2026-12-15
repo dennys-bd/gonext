@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/labstack/echo/v4"
 
 	"golden-app/backend/internal/logging"

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 )
 
 func TestIdentityFrom_RoundTrip(t *testing.T) {

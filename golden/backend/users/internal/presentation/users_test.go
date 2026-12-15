@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 
 	apipkg "golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users/internal/application"

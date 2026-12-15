@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	gonextauth "github.com/dennys-bd/gonext/auth"
+	gonextauth "github.com/dennys-bd/gonext/core/auth"
 
 	"golden-app/backend/users/domain"
 	authadapter "golden-app/backend/users/internal/infrastructure/auth"

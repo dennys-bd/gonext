@@ -8,7 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humaecho"
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 	"github.com/dennys-bd/gonext/core/security"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"

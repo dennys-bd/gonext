@@ -1,6 +1,6 @@
-// Package auth is gonext's published authentication contract, the
-// one piece of a generated project that is imported rather than
-// scaffolded. It depends only on the standard library.
+// Package auth is gonext's published authentication contract, which
+// providers implement and generated projects import. It depends only on
+// the standard library.
 package auth
 
 // Identity is the minimal identity a validated credential resolves
