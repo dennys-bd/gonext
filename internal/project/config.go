@@ -27,7 +27,7 @@ type Config struct {
 func Load(root string) (Config, error) {
 	data, err := os.ReadFile(filepath.Join(root, ConfigFile))
 	if errors.Is(err, fs.ErrNotExist) {
-		return Config{}, fmt.Errorf("no %s in %s: not a gonext project (run gonext from the project root)", ConfigFile, root)
+		return Config{}, notAProject(root)
 	}
 	if err != nil {
 		return Config{}, fmt.Errorf("reading %s: %w", ConfigFile, err)
