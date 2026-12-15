@@ -12,7 +12,7 @@ import (
 {{if $item}}	"time"
 {{end}}
 	"github.com/danielgtaylor/huma/v2"
-{{if .AnySecured}}	"github.com/dennys-bd/gonext/auth"
+{{if .AnySecured}}	"github.com/dennys-bd/gonext/core/auth"
 {{end}}	"github.com/dennys-bd/gonext/core/httpx"
 
 	"{{.Module}}/backend/{{.Domain}}/domain"

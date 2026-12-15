@@ -2,8 +2,8 @@
 // by proxy.ts, which assigns it, and api-client.ts, which forwards it.
 export const REQUEST_ID_HEADER = "x-request-id";
 
-// Mirrors requestIDPattern in backend/internal/presentation/api/request_id.go;
-// change both together.
+// Mirrors requestIDPattern in github.com/dennys-bd/gonext/core/logging, which
+// replaces any id that does not match it.
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export function isValidRequestId(

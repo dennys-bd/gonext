@@ -5,6 +5,7 @@ package openapi
 import (
 	"log/slog"
 
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"github.com/google/wire"
 	"github.com/uptrace/bun"
 
@@ -21,7 +22,7 @@ import (
 func Initialize(cfg config.Config, logger *slog.Logger, db *bun.DB) (*Spec, error) {
 	wire.Build(
 		database.ProvideBreaker,
-		api.ProvideAuthConfig,
+		httpauth.DefaultConfig,
 		users.ProvideSessionIssuer,
 		users.ProvideResolver,
 		api.NewEcho,

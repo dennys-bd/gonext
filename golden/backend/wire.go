@@ -5,12 +5,12 @@ package main
 import (
 	"context"
 
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"github.com/google/wire"
 
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
 	"golden-app/backend/internal/database"
-	"golden-app/backend/internal/logging"
 	"golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users"
 )
@@ -21,11 +21,11 @@ import (
 func InitializeApp(ctx context.Context) (*App, func(), error) {
 	wire.Build(
 		config.Load,
-		logging.New,
+		api.ProvideLogger,
 		wire.FieldsOf(new(config.Config), "DatabaseURL"),
 		database.ProvideBreaker,
 		database.ProvideDB,
-		api.ProvideAuthConfig,
+		httpauth.DefaultConfig,
 		users.ProvideSessionIssuer,
 		users.ProvideResolver,
 		api.NewEcho,

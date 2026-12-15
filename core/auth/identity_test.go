@@ -3,7 +3,7 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 )
 
 func TestIdentity_HasRole(t *testing.T) {

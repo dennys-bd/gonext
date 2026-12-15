@@ -8,10 +8,10 @@ package main
 
 import (
 	"context"
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"golden-app/backend/example"
 	"golden-app/backend/internal/config"
 	"golden-app/backend/internal/database"
-	"golden-app/backend/internal/logging"
 	"golden-app/backend/internal/presentation/api"
 	"golden-app/backend/users"
 )
@@ -26,7 +26,7 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	logger := logging.New(configConfig)
+	logger := api.ProvideLogger(configConfig)
 	echo, err := api.NewEcho(logger, configConfig)
 	if err != nil {
 		return nil, nil, err
@@ -39,8 +39,8 @@ func InitializeApp(ctx context.Context) (*App, func(), error) {
 	}
 	sessionIssuer := users.ProvideSessionIssuer(db)
 	resolver := users.ProvideResolver(sessionIssuer)
-	authConfig := api.ProvideAuthConfig()
-	humaAPI := api.NewHumaAPI(echo, resolver, authConfig, logger)
+	httpauthConfig := httpauth.DefaultConfig()
+	humaAPI := api.NewHumaAPI(echo, resolver, httpauthConfig, logger)
 	healthzRegistered := api.ProvideHealthzRegistration(humaAPI, logger)
 	readyzRegistered := api.ProvideReadyzRegistration(humaAPI, db, breaker, configConfig, logger)
 	registered, err := example.ProvideRegistration(humaAPI, db, logger)

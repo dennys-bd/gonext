@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dennys-bd/gonext/auth"
+	"github.com/dennys-bd/gonext/core/auth"
 
 	"[PROJECT-NAME]/backend/users/domain"
 )
