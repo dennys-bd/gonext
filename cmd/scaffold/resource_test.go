@@ -64,6 +64,16 @@ func TestParseResourceCreateArgs(t *testing.T) {
 			wantErr: "flag --ops needs a value",
 		},
 		{
+			name:    "--auth with an empty value does not fall back to gonext.yaml",
+			args:    []string{"example", "product", "--auth="},
+			wantErr: "flag --auth needs a value",
+		},
+		{
+			name:    "--plural with an empty value",
+			args:    []string{"example", "product", "--plural", ""},
+			wantErr: "flag --plural needs a value",
+		},
+		{
 			name:    "single positional",
 			args:    []string{"example"},
 			wantErr: resourceCreateUsage,

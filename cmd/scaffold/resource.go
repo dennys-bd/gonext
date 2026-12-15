@@ -66,6 +66,10 @@ func parseResourceCreateArgs(args []string) (resourceArgs, error) {
 			}
 			value = args[i]
 		}
+		// An unset "$AUTH" must not pass for "no flag" and take gonext.yaml's policy.
+		if value == "" && name != "--ops" {
+			return resourceArgs{}, fmt.Errorf("flag %s needs a value", name)
+		}
 		switch name {
 		case "--ops":
 			ra.opsFlag, ra.opsSet = value, true
