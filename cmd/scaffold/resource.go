@@ -100,6 +100,18 @@ func resolveOps(opsFlag string, opsSet, isTTY bool, prompt func([]string) ([]str
 	return nil, nil
 }
 
+// withResourceDefaults returns spec with gonext.yaml's settings in the
+// fields no flag set.
+func withResourceDefaults(spec generate.ResourceSpec, cfg project.ResourceConfig) generate.ResourceSpec {
+	if spec.Auth == "" {
+		spec.Auth = cfg.Auth
+	}
+	if spec.Plural == "" {
+		spec.Plural = cfg.Plurals[spec.Name]
+	}
+	return spec
+}
+
 // runResourceCreate implements `gonext resource create <domain> <name>
 // [<field>:<type>…]` for the generated project in the current directory.
 func runResourceCreate(args []string) int {
@@ -114,13 +126,13 @@ func runResourceCreate(args []string) int {
 		return 1
 	}
 
-	root, _, err := projectRoot()
+	root, cfg, err := projectRoot()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 
-	result, err := generate.Resource(root, ra.spec)
+	result, err := generate.Resource(root, withResourceDefaults(ra.spec, cfg.Resource))
 	for _, p := range result.Created {
 		fmt.Println("created", p)
 	}
