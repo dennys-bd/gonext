@@ -14,7 +14,7 @@ Local runtime configuration is mise's `[env]`, in three layers that merge per ke
 
 Run tools through `mise exec --`, as the `Makefile`, `lefthook.yml` and CI already do — including `gonext` itself (`mise exec -- gonext dev`), so its child processes inherit the pinned `PATH`. A non-interactive shell (yours included) never runs mise's prompt hook, so a bare `go` or `pnpm` may be the system one and the `[env]` variables are not set. The `gonext` CLI never invokes `mise`; it only expects `go` and `pnpm` on `PATH`.
 
-`make doctor` checks that this project's setup still matches these guardrails: agent files, the make targets they cite, the git hooks, generated code, the database, toolchain versions and Bruno coverage. Each failure prints a fix; run it when something in the setup looks off.
+`make doctor` checks that this project's setup still matches these guardrails: agent files, the make targets they cite, the git hooks, generated code, the database, toolchain versions and Bruno coverage. Each failure prints a fix; run it when something in the setup looks off. A check that does not apply to this project is listed under `doctor.skip` in `gonext.yaml`; never add one there just to make a failure go away.
 
 ## Doc comments
 
@@ -47,7 +47,7 @@ The `bru` CLI (`npm:@usebruno/cli`) is pinned in `mise.toml` and provisioned by 
 
 ## Database and migrations
 
-This project runs on [DATABASE], recorded in `gonext.yaml`; `gonext` reads it back, so do not edit it. Each domain's migrations live in `backend/<domain>/migrations/` and are written as `dbmigrate.Operations` (`CreateTable`, `AddColumn`, `CreateIndex`, …). gonext renders them for the database at `make migrate`, so never write dialect SQL where an operation exists; `dbmigrate.RunSQL` is the escape hatch, and `makemigrations` does not track it.
+This project runs on [DATABASE], recorded in `gonext.yaml`; `gonext` reads it back, so do not change `database` there. The same file takes optional settings for gonext's own commands, listed in its comments. Each domain's migrations live in `backend/<domain>/migrations/` and are written as `dbmigrate.Operations` (`CreateTable`, `AddColumn`, `CreateIndex`, …). gonext renders them for the database at `make migrate`, so never write dialect SQL where an operation exists; `dbmigrate.RunSQL` is the escape hatch, and `makemigrations` does not track it.
 
 After changing a Bun model in `internal/infrastructure/sqlrepo/`, run `make makemigrations` to write the next migration, read it, then `make migrate`. A unique column is `bun:"col,unique"`, a foreign key `gonext:"references=table.id"` (`:cascade` to cascade deletes). `gonext resource edit` writes its own migration; run neither on top of the other for the same change.
 

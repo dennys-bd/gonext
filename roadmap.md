@@ -149,6 +149,25 @@ Scaffold-time is `gonext init` — the prompt flow above, plus pruning and the f
 
 Dev-loop is `gonext migrate`, `gonext dev`, `gonext generate migration <domain> <name>`, `gonext generate page <route> <operationId>`, `gonext resource create <domain> <name> [field:type…]`, `gonext routes`, and `gonext generate`/`gonext generate --check` today — the last two run (or check) every codegen step a project has, wire today. `gonext generate migration <domain> <name>` writes the next-numbered migration skeleton into a domain. `gonext generate page <route> <operationId>` writes a Next.js route wired to one contract operation. `gonext resource create <domain> <name> [field:type…]` writes a tested CRUD slice — entity, service, adapters, handlers, migration and Bruno requests — into an existing domain. `gonext resource edit <domain> <name>` edits that slice later — fields across every layer, indexes and constraints in one migration per run — by finding each touchpoint in the type-checked syntax of the domain's packages (`golang.org/x/tools/go/packages`) rather than re-rendering templates, so code the developer has since reshaped is edited in place or refused, never overwritten. `gonext routes` lists the contract's operations, their client call names, and the `frontend/app` routes that use them. `gonext migrate <domain>/<version>` brings one domain to one version in either direction (`<domain>/zero` meaning none of it applied), confirming a non-empty rollback unless `--yes`. The rest of the generator set — worker, doctor — is tracked on the board rather than inventoried here.
 
+### `gonext.yaml`
+
+`gonext.yaml` sits at a generated project's root. It marks the directory as a gonext project, which is what every subcommand checks before doing anything, and it holds the settings those commands read. It is to gonext what `[tool.<name>]` is in a `pyproject.toml`, not the whole manifest: project identity and dependencies stay in `go.mod` and `package.json`.
+
+**What may go in it:** only what the CLI reads and cannot find out from the project itself. A key arrives in the same change as the code that reads it, and an unknown key is an error, so a typo never passes silently.
+
+**Layout:** facts about the project sit at the top level (`database`). A command's preferences sit in a section named after the command (`resource.auth`, `resource.plurals`, `doctor.skip`), and a flag always wins over them.
+
+**What stays elsewhere:**
+
+| Fact | Home |
+|---|---|
+| gonext version | `go.mod` |
+| Environment variables, secrets, ports | `mise`'s `[env]` locally, real variables in a deployment |
+| Agent tooling in use | The pointer files on disk |
+| Runtime feature flags | The application |
+| Which files a generator wrote | State rather than settings, so never this file |
+| OpenAPI document path | Fixed at `docs/openapi.yaml` |
+
 ---
 
 ## Published Contract Candidates

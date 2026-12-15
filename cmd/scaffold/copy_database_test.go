@@ -4,9 +4,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	gonext "github.com/dennys-bd/gonext"
+	"github.com/dennys-bd/gonext/internal/project"
 	"github.com/dennys-bd/gonext/internal/scaffold"
 )
 
@@ -43,7 +45,36 @@ func TestCopy_DatabaseOwnership(t *testing.T) {
 			if want := "database: " + tt.database + "\n"; !containsLine(string(data), want) {
 				t.Errorf("gonext.yaml = %q, want a %q line", data, want)
 			}
+			if cfg, err := project.Load(dest); err != nil || cfg.Database != tt.database {
+				t.Errorf("project.Load = %+v, %v; want database %s", cfg, err, tt.database)
+			}
 		})
+	}
+}
+
+// TestCopy_ConfigExamplesLoad uncomments the optional keys gonext.yaml
+// documents, so an example cannot drift from what Load accepts.
+func TestCopy_ConfigExamplesLoad(t *testing.T) {
+	dest := t.TempDir()
+	if err := scaffold.Copy(gonext.Templates, "templates", dest, goldenSlug, scaffold.Options{Database: "postgres"}); err != nil {
+		t.Fatalf("Copy: %v", err)
+	}
+	path := filepath.Join(dest, project.ConfigFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	example := regexp.MustCompile(`(?m)^# (resource:|doctor:|  )`)
+	if err := os.WriteFile(path, example.ReplaceAll(data, []byte("$1")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := project.Load(dest)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Resource.Auth == "" || len(cfg.Resource.Plurals) == 0 || len(cfg.Doctor.Skip) == 0 {
+		t.Errorf("Load = %+v, want every optional key set by the examples", cfg)
 	}
 }
 
