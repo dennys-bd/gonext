@@ -5,10 +5,10 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/dennys-bd/gonext/internal/doctor"
+	"github.com/dennys-bd/gonext/internal/project"
 )
 
 func TestRunDoctor_RejectsArgs(t *testing.T) {
@@ -96,27 +96,25 @@ func TestPrintReport_Skipped(t *testing.T) {
 	}
 }
 
-func TestRunChecks_StopsOnInvalidConfig(t *testing.T) {
-	tests := []struct{ name, content, want string }{
-		{"unknown key", "database: postgres\nresorce:\n", "field resorce not found"},
-		{"unknown check", "database: postgres\ndoctor:\n  skip: [bruno]\n", `gonext.yaml: doctor.skip: unknown check "bruno": use agent files, `},
+func TestRunChecks_ReportsUnreadableSettings(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile(project.ConfigFile, []byte("not valid ["), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Chdir(t.TempDir())
-			if err := os.WriteFile("gonext.yaml", []byte(tt.content), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			results, err := runChecks(context.Background())
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Errorf("runChecks: got error %v, want one holding %q", err, tt.want)
-			}
-			if results != nil {
-				t.Errorf("runChecks ran %d checks, want none", len(results))
-			}
-			if got := runDoctor(nil); got != 1 {
-				t.Errorf("runDoctor = %d, want 1", got)
-			}
-		})
+
+	results, err := runChecks(context.Background())
+
+	if err != nil {
+		t.Fatalf("runChecks: unexpected error: %v", err)
+	}
+	if len(results) != 8 || results[0].Check.Name != "project settings" || results[0].Err == nil {
+		t.Errorf("runChecks = %+v, want a failed project settings check and the 7 others", results)
+	}
+}
+
+func TestRunChecks_OutsideProject(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if results, err := runChecks(context.Background()); err == nil || results != nil {
+		t.Errorf("runChecks = %v, %v; want only the not-a-project error", results, err)
 	}
 }

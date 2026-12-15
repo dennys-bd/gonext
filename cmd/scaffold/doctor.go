@@ -34,14 +34,14 @@ func runDoctor(args []string) int {
 	return 0
 }
 
-// runChecks runs the checks gonext.yaml does not skip against the project
-// in the current directory.
+// runChecks runs gonext doctor's checks against the project in the current
+// directory; it errors only when there is no project there.
 func runChecks(ctx context.Context) ([]doctor.Result, error) {
-	root, cfg, err := projectRoot()
+	root, err := currentRoot()
 	if err != nil {
 		return nil, err
 	}
-	return doctor.RunAll(ctx, root, doctor.Checks(), cfg.Doctor.Skip)
+	return doctor.Run(ctx, root), nil
 }
 
 // printReport writes one line per result to w, a fix hint under each

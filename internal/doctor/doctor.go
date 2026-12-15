@@ -4,6 +4,7 @@ package doctor
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -25,8 +26,9 @@ type Result struct {
 	Skipped bool
 }
 
-// Checks returns the checks gonext doctor runs, in output order.
-func Checks() []Check {
+// Checks returns the checks gonext doctor runs after reading the project's
+// settings, in output order. loadErr is what reading them returned.
+func Checks(cfg project.Config, loadErr error) []Check {
 	return []Check{
 		{
 			Name: "agent files",
@@ -51,7 +53,12 @@ func Checks() []Check {
 		{
 			Name: "database",
 			Fix:  "run through make doctor (mise exec -- gonext doctor); if it still fails, make db-up",
-			Run:  checkDatabase,
+			Run: func(ctx context.Context, _ string) error {
+				if loadErr != nil {
+					return errors.New("needs a readable " + project.ConfigFile)
+				}
+				return checkDatabase(ctx, cfg.Database)
+			},
 		},
 		{
 			Name: "toolchain versions",
@@ -66,20 +73,31 @@ func Checks() []Check {
 	}
 }
 
-// RunAll runs every check against root except those named in skip, without
-// stopping at a failure. A skip name no check has is an error, and nothing runs.
-func RunAll(ctx context.Context, root string, checks []Check, skip []string) ([]Result, error) {
-	names := make([]string, 0, len(checks))
-	for _, c := range checks {
-		names = append(names, c.Name)
+// Run reads root's settings and runs every check they do not skip, without
+// stopping at a failure. Settings that cannot be read, or that name an unknown
+// check, fail the first result, and then nothing is skipped.
+func Run(ctx context.Context, root string) []Result {
+	cfg, err := project.Load(root)
+	return runAll(ctx, root, Checks(cfg, err), cfg.Doctor.Skip, err)
+}
+
+func runAll(ctx context.Context, root string, checks []Check, skip []string, loadErr error) []Result {
+	settingsErr := loadErr
+	if settingsErr == nil {
+		settingsErr = validateSkip(checks, skip)
 	}
-	for _, s := range skip {
-		if !slices.Contains(names, s) {
-			return nil, fmt.Errorf("%s: doctor.skip: unknown check %q: use %s", project.ConfigFile, s, strings.Join(names, ", "))
-		}
+	if settingsErr != nil {
+		skip = nil
 	}
 
-	results := make([]Result, 0, len(checks))
+	results := make([]Result, 0, len(checks)+1)
+	results = append(results, Result{
+		Check: Check{
+			Name: "project settings",
+			Fix:  "correct " + project.ConfigFile + "; if go is missing, run through make doctor",
+		},
+		Err: settingsErr,
+	})
 	for _, c := range checks {
 		if slices.Contains(skip, c.Name) {
 			results = append(results, Result{Check: c, Skipped: true})
@@ -87,5 +105,18 @@ func RunAll(ctx context.Context, root string, checks []Check, skip []string) ([]
 		}
 		results = append(results, Result{Check: c, Err: c.Run(ctx, root)})
 	}
-	return results, nil
+	return results
+}
+
+func validateSkip(checks []Check, skip []string) error {
+	names := make([]string, 0, len(checks))
+	for _, c := range checks {
+		names = append(names, c.Name)
+	}
+	for _, s := range skip {
+		if !slices.Contains(names, s) {
+			return fmt.Errorf("%s: doctor.skip: unknown check %q: use %s", project.ConfigFile, s, strings.Join(names, ", "))
+		}
+	}
+	return nil
 }
