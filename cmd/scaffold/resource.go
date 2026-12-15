@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/dennys-bd/gonext/core/config"
 	"github.com/dennys-bd/gonext/internal/generate"
 	"github.com/dennys-bd/gonext/internal/openapi"
 	"github.com/dennys-bd/gonext/internal/project"
@@ -66,6 +67,10 @@ func parseResourceCreateArgs(args []string) (resourceArgs, error) {
 			}
 			value = args[i]
 		}
+		// An unset "$AUTH" must not pass for "no flag" and take gonext.go's policy.
+		if value == "" && name != "--ops" {
+			return resourceArgs{}, fmt.Errorf("flag %s needs a value", name)
+		}
 		switch name {
 		case "--ops":
 			ra.opsFlag, ra.opsSet = value, true
@@ -100,6 +105,20 @@ func resolveOps(opsFlag string, opsSet, isTTY bool, prompt func([]string) ([]str
 	return nil, nil
 }
 
+// withDefaultAuth returns spec with gonext.go's auth policy when no flag
+// set one; a flag leaves the file's content unread.
+func withDefaultAuth(ctx context.Context, root string, spec generate.ResourceSpec) (generate.ResourceSpec, error) {
+	if spec.Auth != "" {
+		return spec, nil
+	}
+	cfg, err := project.Load(ctx, root)
+	if err != nil {
+		return generate.ResourceSpec{}, err
+	}
+	spec.Auth = cfg.Resource.Auth
+	return spec, nil
+}
+
 // runResourceCreate implements `gonext resource create <domain> <name>
 // [<field>:<type>…]` for the generated project in the current directory.
 func runResourceCreate(args []string) int {
@@ -114,13 +133,19 @@ func runResourceCreate(args []string) int {
 		return 1
 	}
 
-	root, _, err := projectRoot()
+	ctx := context.Background()
+	root, err := currentRoot()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	spec, err := withDefaultAuth(ctx, root, ra.spec)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 
-	result, err := generate.Resource(root, ra.spec)
+	result, err := generate.Resource(root, spec)
 	for _, p := range result.Created {
 		fmt.Println("created", p)
 	}
@@ -137,7 +162,7 @@ func runResourceCreate(args []string) int {
 
 	// The refresh is an error, not a warning: the slice is on disk, but
 	// a stale contract is a broken project.
-	if err := openapi.Write(context.Background(), root); err != nil {
+	if err := openapi.Write(ctx, root); err != nil {
 		fmt.Fprintln(os.Stderr, "error: refreshing the contract:", err)
 		return 1
 	}
@@ -146,17 +171,21 @@ func runResourceCreate(args []string) int {
 	return 0
 }
 
-// projectRoot returns the generated project's root and its gonext.yaml.
-func projectRoot() (string, project.Config, error) {
+func currentRoot() (string, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return "", project.Config{}, err
+		return "", err
 	}
-	root, err := project.Root(cwd)
+	return project.Root(cwd)
+}
+
+// projectRoot returns the generated project's root and its settings.
+func projectRoot(ctx context.Context) (string, config.Config, error) {
+	root, err := currentRoot()
 	if err != nil {
-		return "", project.Config{}, err
+		return "", config.Config{}, err
 	}
-	cfg, err := project.Load(root)
+	cfg, err := project.Load(ctx, root)
 	return root, cfg, err
 }
 
@@ -231,13 +260,13 @@ func runResourceEdit(args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
-	root, cfg, err := projectRoot()
+	ctx := context.Background()
+	root, cfg, err := projectRoot(ctx)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 	spec.Database = cfg.Database
-	ctx := context.Background()
 	result, err := generate.EditResource(ctx, root, spec)
 	printEditResult(result)
 	if err != nil {

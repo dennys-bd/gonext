@@ -11,7 +11,7 @@ import (
 
 // Options configures Run.
 type Options struct {
-	// Database is gonext.yaml's database; sqlite refuses what it cannot run.
+	// Database is gonext.go's database; sqlite refuses what it cannot run.
 	Database string
 	Rename   Renamer
 	Warn     func(string)

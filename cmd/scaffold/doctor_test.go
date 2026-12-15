@@ -2,10 +2,13 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/dennys-bd/gonext/internal/doctor"
+	"github.com/dennys-bd/gonext/internal/project"
 )
 
 func TestRunDoctor_RejectsArgs(t *testing.T) {
@@ -67,5 +70,51 @@ func TestPrintReport_IndentsMultiLineErrors(t *testing.T) {
 		"1 of 1 checks failed\n"
 	if got := buf.String(); got != want {
 		t.Errorf("printReport output =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestPrintReport_Skipped(t *testing.T) {
+	results := []doctor.Result{
+		{Check: doctor.Check{Name: "git hooks"}},
+		{Check: doctor.Check{Name: "database", Fix: "make db-up"}, Err: errors.New("DATABASE_URL is not set")},
+		{Check: doctor.Check{Name: "bruno coverage"}, Skipped: true},
+	}
+	var buf bytes.Buffer
+
+	failed := printReport(&buf, results)
+
+	want := "ok   git hooks\n" +
+		"FAIL database: DATABASE_URL is not set\n" +
+		"     fix: make db-up\n" +
+		"skip bruno coverage\n" +
+		"1 of 2 checks failed\n"
+	if got := buf.String(); got != want {
+		t.Errorf("printReport output =\n%s\nwant\n%s", got, want)
+	}
+	if failed != 1 {
+		t.Errorf("printReport failed = %d, want 1", failed)
+	}
+}
+
+func TestRunChecks_ReportsUnreadableSettings(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile(project.ConfigFile, []byte("not valid ["), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	results, err := runChecks(context.Background())
+
+	if err != nil {
+		t.Fatalf("runChecks: unexpected error: %v", err)
+	}
+	if len(results) != 8 || results[0].Check.Name != "project settings" || results[0].Err == nil {
+		t.Errorf("runChecks = %+v, want a failed project settings check and the 7 others", results)
+	}
+}
+
+func TestRunChecks_OutsideProject(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if results, err := runChecks(context.Background()); err == nil || results != nil {
+		t.Errorf("runChecks = %v, %v; want only the not-a-project error", results, err)
 	}
 }

@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dennys-bd/gonext/internal/project"
 	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -131,11 +130,7 @@ func readToolPins(path string) (map[string]string, error) {
 
 const dbPingTimeout = 3 * time.Second
 
-func checkDatabase(ctx context.Context, root string) error {
-	cfg, err := project.Load(root)
-	if err != nil {
-		return err
-	}
+func checkDatabase(ctx context.Context, database string) error {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("DATABASE_URL is not set")
@@ -143,7 +138,7 @@ func checkDatabase(ctx context.Context, root string) error {
 	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
 	defer cancel()
 
-	switch cfg.Database {
+	switch database {
 	case "mysql":
 		return pingMySQL(ctx, dsn)
 	case "sqlite":

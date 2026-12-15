@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -160,32 +159,18 @@ func TestCheckToolchain_MissingMiseToml(t *testing.T) {
 	assertErr(t, checkToolchain(context.Background(), t.TempDir()), "reading mise.toml")
 }
 
-func projectDir(t *testing.T, database string) string {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "gonext.yaml"), []byte("database: "+database+"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
-func TestCheckDatabase_MissingMarker(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://u:p@localhost/db")
-	assertErr(t, checkDatabase(context.Background(), t.TempDir()), "no gonext.yaml in")
-}
-
 func TestCheckDatabase_SQLite(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("DATABASE_URL", "file:"+filepath.Join(dir, "app.db")+"?_pragma=foreign_keys(1)")
-	if err := checkDatabase(context.Background(), projectDir(t, "sqlite")); err != nil {
+	if err := checkDatabase(context.Background(), "sqlite"); err != nil {
 		t.Errorf("writable directory: %v", err)
 	}
 
 	t.Setenv("DATABASE_URL", "file:"+filepath.Join(dir, "missing", "app.db"))
-	assertErr(t, checkDatabase(context.Background(), projectDir(t, "sqlite")), "does not exist")
+	assertErr(t, checkDatabase(context.Background(), "sqlite"), "does not exist")
 
 	t.Setenv("DATABASE_URL", "file::memory:")
-	assertErr(t, checkDatabase(context.Background(), projectDir(t, "sqlite")), "DATABASE_URL names no SQLite file")
+	assertErr(t, checkDatabase(context.Background(), "sqlite"), "DATABASE_URL names no SQLite file")
 }
 
 func TestCheckDatabase_MySQLUnreachable(t *testing.T) {
@@ -197,7 +182,7 @@ func TestCheckDatabase_MySQLUnreachable(t *testing.T) {
 	l.Close()
 	t.Setenv("DATABASE_URL", "mysql://u:s3cret-pw@"+addr+"/db")
 
-	err = checkDatabase(context.Background(), projectDir(t, "mysql"))
+	err = checkDatabase(context.Background(), "mysql")
 
 	assertErr(t, err, "DATABASE_URL")
 	if strings.Contains(err.Error(), "s3cret-pw") {
@@ -207,7 +192,7 @@ func TestCheckDatabase_MySQLUnreachable(t *testing.T) {
 
 func TestCheckDatabase_Unset(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
-	assertErr(t, checkDatabase(context.Background(), projectDir(t, "postgres")), "DATABASE_URL is not set")
+	assertErr(t, checkDatabase(context.Background(), "postgres"), "DATABASE_URL is not set")
 }
 
 func TestCheckDatabase_Unreachable(t *testing.T) {
@@ -220,7 +205,7 @@ func TestCheckDatabase_Unreachable(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://u:p@"+addr+"/db?sslmode=disable")
 
 	start := time.Now()
-	err = checkDatabase(context.Background(), projectDir(t, "postgres"))
+	err = checkDatabase(context.Background(), "postgres")
 
 	assertErr(t, err, "DATABASE_URL")
 	if elapsed := time.Since(start); elapsed > dbPingTimeout+time.Second {
@@ -231,7 +216,7 @@ func TestCheckDatabase_Unreachable(t *testing.T) {
 func TestCheckDatabase_MalformedURLHidesSecret(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://app:s3cret-pw@localhost:notaport/db")
 
-	err := checkDatabase(context.Background(), projectDir(t, "postgres"))
+	err := checkDatabase(context.Background(), "postgres")
 
 	assertErr(t, err, "DATABASE_URL is not a valid connection string")
 	if strings.Contains(err.Error(), "s3cret-pw") {

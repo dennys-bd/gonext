@@ -4,7 +4,9 @@ package project
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,18 +14,25 @@ import (
 
 const goModFilename = "go.mod"
 
-// Root checks that dir holds a go.mod and returns it as an absolute path. It
-// does not search parent directories: subcommands must be run from the
-// project root.
+// Root checks that dir holds a gonext.go and returns it as an absolute path.
+// It does not search parent directories, and it leaves the file's content to Load.
 func Root(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return "", fmt.Errorf("resolving absolute path: %w", err)
 	}
-	if _, err := os.Stat(filepath.Join(abs, goModFilename)); err != nil {
-		return "", fmt.Errorf("no %s in %s: run this from the project root", goModFilename, abs)
+	_, err = os.Stat(filepath.Join(abs, ConfigFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", notAProject(abs)
+	}
+	if err != nil {
+		return "", fmt.Errorf("checking %s: %w", ConfigFile, err)
 	}
 	return abs, nil
+}
+
+func notAProject(dir string) error {
+	return fmt.Errorf("no %s in %s: not a gonext project (run gonext from the project root)", ConfigFile, dir)
 }
 
 // ModulePath reads root's go.mod and returns its module path.

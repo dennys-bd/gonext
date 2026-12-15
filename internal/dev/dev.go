@@ -53,7 +53,7 @@ func (l *runLoop) run(ctx context.Context, backendRoot string, window time.Durat
 	return l.stop()
 }
 
-// Run checks cwd is the project root (it holds go.mod), then runs the watch-build-restart loop
+// Run checks cwd is the project root (it holds gonext.go), then runs the watch-build-restart loop
 // against <root>/backend until ctx is cancelled.
 func Run(ctx context.Context, fsys fs.FS, cwd string) error {
 	root, err := project.Root(cwd)

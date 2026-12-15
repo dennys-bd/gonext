@@ -1,6 +1,12 @@
 package main
 
-import "testing"
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestParseMigrateArgs(t *testing.T) {
 	tests := []struct {
@@ -39,4 +45,46 @@ func TestParseMigrateArgs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunMigrate_PlainGoModule(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/app\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "backend"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+
+	var code int
+	stderr := captureStderr(t, func() { code = runMigrate(nil) })
+
+	if code != 1 || !strings.Contains(stderr, "not a gonext project") {
+		t.Errorf("runMigrate = %d, stderr %q; want 1 and the not-a-project error", code, stderr)
+	}
+	if entries, err := os.ReadDir(filepath.Join(dir, "backend")); err != nil || len(entries) != 0 {
+		t.Errorf("backend/ holds %v (err %v), want nothing written", entries, err)
+	}
+}
+
+func captureStderr(t *testing.T, fn func()) string {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	old := os.Stderr
+	os.Stderr = w
+	defer func() { os.Stderr = old }()
+
+	fn()
+
+	w.Close()
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
 }

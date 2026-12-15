@@ -3,9 +3,10 @@ package generate
 import (
 	"fmt"
 	"go/token"
-	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/dennys-bd/gonext/internal/project"
 )
 
 // ResourceSpec is what `gonext resource create` asks for. Plural and
@@ -17,8 +18,6 @@ type ResourceSpec struct {
 
 // AllOps lists every resource operation in canonical order.
 var AllOps = []string{"create", "get", "list", "update", "delete"}
-
-var resourceNameRE = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // fieldType is one row of the field grammar: how a token type renders in
 // Go, the migration, Huma tags and the sample literals the generated tests use.
@@ -131,7 +130,7 @@ func parseFields(tokens []string) ([]resourceField, error) {
 		if !ok || name == "" || typ == "" {
 			return nil, fmt.Errorf("invalid field %q: use name:type", tok)
 		}
-		if !resourceNameRE.MatchString(name) {
+		if !snakeCaseRE.MatchString(name) {
 			return nil, fmt.Errorf("invalid field name %q: use snake_case", name)
 		}
 		if slices.Contains(implicitFields, name) {
@@ -203,7 +202,7 @@ func securedOps(policy string, ops []string) (opSet, error) {
 	if policy == "" {
 		policy = "all"
 	}
-	if !slices.Contains([]string{"all", "mutations", "public"}, policy) {
+	if !slices.Contains(project.AuthPolicies, policy) {
 		return opSet{}, fmt.Errorf("unknown auth policy %q: use all, mutations or public", policy)
 	}
 	var secured opSet
@@ -217,7 +216,7 @@ func securedOps(policy string, ops []string) (opSet, error) {
 }
 
 func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error) {
-	if !resourceNameRE.MatchString(spec.Name) {
+	if !snakeCaseRE.MatchString(spec.Name) {
 		return resourceModel{}, fmt.Errorf("invalid resource name %q: use snake_case", spec.Name)
 	}
 	fields, err := parseFields(spec.Fields)
@@ -234,7 +233,7 @@ func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error)
 	plural := spec.Plural
 	if plural == "" {
 		plural = pluralize(spec.Name)
-	} else if !resourceNameRE.MatchString(plural) {
+	} else if !snakeCaseRE.MatchString(plural) {
 		return resourceModel{}, fmt.Errorf("invalid plural %q: use snake_case", plural)
 	}
 	ops, err := parseOps(spec.Ops)
