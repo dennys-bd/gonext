@@ -12,11 +12,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
 
 	"[PROJECT-NAME]/backend/example/domain"
 	"[PROJECT-NAME]/backend/example/internal/application"
 	"[PROJECT-NAME]/backend/example/internal/infrastructure/memory"
-	apipkg "[PROJECT-NAME]/backend/internal/presentation/api"
 )
 
 // rejectingResolver stands in for a provider with no valid sessions.
@@ -30,10 +30,10 @@ func newTestAPI(t *testing.T) (humatest.TestAPI, *application.StubService) {
 	t.Helper()
 
 	_, api := humatest.New(t)
-	api.UseMiddleware(apipkg.NewAuthMiddleware(
+	api.UseMiddleware(httpauth.Middleware(
 		api,
 		rejectingResolver{},
-		apipkg.ProvideAuthConfig(),
+		httpauth.DefaultConfig(),
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	))
 

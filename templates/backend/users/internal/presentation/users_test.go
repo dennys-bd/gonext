@@ -10,8 +10,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
 
-	apipkg "[PROJECT-NAME]/backend/internal/presentation/api"
 	"[PROJECT-NAME]/backend/users/internal/application"
 	authadapter "[PROJECT-NAME]/backend/users/internal/infrastructure/auth"
 	"[PROJECT-NAME]/backend/users/internal/infrastructure/memory"
@@ -30,10 +30,10 @@ func newTestAPI(t *testing.T, env string) humatest.TestAPI {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	_, api := humatest.New(t)
-	api.UseMiddleware(apipkg.NewAuthMiddleware(
+	api.UseMiddleware(httpauth.Middleware(
 		api,
 		authadapter.NewResolver(issuer),
-		apipkg.ProvideAuthConfig(),
+		httpauth.DefaultConfig(),
 		logger,
 	))
 

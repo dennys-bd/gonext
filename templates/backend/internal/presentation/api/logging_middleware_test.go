@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -11,24 +10,17 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/dennys-bd/gonext/core/auth"
+	"github.com/dennys-bd/gonext/core/httpauth"
 	"github.com/labstack/echo/v4"
 
 	"[PROJECT-NAME]/backend/internal/logging"
 )
 
-// noopResolver stands in for an identity provider; /healthz never reaches it.
-type noopResolver struct{}
-
-func (noopResolver) Resolve(context.Context, string) (auth.Identity, error) {
-	return auth.Identity{}, auth.ErrUnauthenticated
-}
-
 // newTestServer builds a server over a fixed test config, failing the test
 // on the error NewEcho now returns.
 func newTestServer(t *testing.T, logger *slog.Logger) (*echo.Echo, huma.API) {
 	t.Helper()
-	e, humaAPI, err := NewServer(logger, noopResolver{}, ProvideAuthConfig(), testConfig("test", 40))
+	e, humaAPI, err := NewServer(logger, noopResolver{}, httpauth.DefaultConfig(), testConfig("test", 40))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

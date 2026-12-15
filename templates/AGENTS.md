@@ -123,6 +123,6 @@ httpx.Delete(g, "/{id}", "delete-post", h.deletePost,
 
 `ctx.Identity()` is guaranteed on the three requiring declarations and **panics** on `auth.Optional()` or an undeclared operation — use `ctx.IdentityOK()` there.
 
-`auth` here is `github.com/dennys-bd/gonext/core/auth`, the one imported (rather than scaffolded) part of this project. Changing identity provider means providing a different `auth.Resolver` in `backend/wire.go`; nothing else moves.
+`auth` here is `github.com/dennys-bd/gonext/core/auth`, the contract a provider implements, and the middleware that enforces it is `github.com/dennys-bd/gonext/core/httpauth`. Both are dependencies of this project rather than code it owns. Changing identity provider means providing a different `auth.Resolver` in `backend/wire.go`; nothing else moves.
 
 Endpoints requiring a session need their `.bru` file to send `Cookie: {{...SessionCookie}}`, plus a sibling `(No Session)` request asserting 401 — see `docs/bruno/example/`.
