@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/dennys-bd/gonext/core/config"
 	"github.com/dennys-bd/gonext/internal/project"
 )
 
@@ -28,7 +29,7 @@ type Result struct {
 
 // Checks returns the checks gonext doctor runs after reading the project's
 // settings, in output order. loadErr is what reading them returned.
-func Checks(cfg project.Config, loadErr error) []Check {
+func Checks(cfg config.Config, loadErr error) []Check {
 	return []Check{
 		{
 			Name: "agent files",
@@ -77,7 +78,7 @@ func Checks(cfg project.Config, loadErr error) []Check {
 // stopping at a failure. Settings that cannot be read, or that name an unknown
 // check, fail the first result, and then nothing is skipped.
 func Run(ctx context.Context, root string) []Result {
-	cfg, err := project.Load(root)
+	cfg, err := project.Load(ctx, root)
 	return runAll(ctx, root, Checks(cfg, err), cfg.Doctor.Skip, err)
 }
 
@@ -115,7 +116,7 @@ func validateSkip(checks []Check, skip []string) error {
 	}
 	for _, s := range skip {
 		if !slices.Contains(names, s) {
-			return fmt.Errorf("%s: doctor.skip: unknown check %q: use %s", project.ConfigFile, s, strings.Join(names, ", "))
+			return fmt.Errorf("%s: Doctor.Skip: unknown check %q: use %s", project.ConfigFile, s, strings.Join(names, ", "))
 		}
 	}
 	return nil

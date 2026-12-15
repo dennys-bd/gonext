@@ -25,7 +25,7 @@ func TestRoot_AcceptsDirWithConfig(t *testing.T) {
 }
 
 // TestRoot_RejectsSubdirectory pins the decision that subcommands run
-// from the project root: a gonext.yaml in an ancestor is not enough.
+// from the project root: a gonext.go in an ancestor is not enough.
 func TestRoot_RejectsSubdirectory(t *testing.T) {
 	root := t.TempDir()
 	writeConfig(t, root)
@@ -45,9 +45,19 @@ func TestRoot_RejectsPlainGoModule(t *testing.T) {
 
 	_, err := Root(dir)
 
-	want := "no gonext.yaml in " + dir + ": not a gonext project (run gonext from the project root)"
+	want := "no gonext.go in " + dir + ": not a gonext project (run gonext from the project root)"
 	if err == nil || err.Error() != want {
 		t.Errorf("Root: got error %v, want %q", err, want)
+	}
+}
+
+func TestRoot_RejectsGonextYAML(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "gonext.yaml"), []byte("database: postgres\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Root(dir); err == nil {
+		t.Error("Root: expected error for a directory holding only gonext.yaml, got nil")
 	}
 }
 
@@ -81,7 +91,7 @@ func writeGoMod(t *testing.T, dir, modulePath string) {
 
 func writeConfig(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, ConfigFile), []byte("database: postgres\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ConfigFile), []byte("package settings\n"), 0o644); err != nil {
 		t.Fatalf("writing %s: %v", ConfigFile, err)
 	}
 }

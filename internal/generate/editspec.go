@@ -13,7 +13,7 @@ import (
 
 // ResourceEditSpec is the parsed input of `gonext resource edit`.
 type ResourceEditSpec struct {
-	// Database is the project's gonext.yaml database; "" skips the dialect check.
+	// Database is the project's gonext.go database; "" skips the dialect check.
 	Database       string
 	Domain, Name   string
 	Add            []FieldAdd

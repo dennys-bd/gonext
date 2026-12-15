@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -51,7 +52,7 @@ func makemigrationsMain(args []string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := project.Load(root)
+	cfg, err := project.Load(context.Background(), root)
 	if err != nil {
 		return err
 	}

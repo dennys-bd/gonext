@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/dennys-bd/gonext/core/config"
 	"github.com/dennys-bd/gonext/internal/project"
 )
 
@@ -63,8 +64,8 @@ func TestRunAll_BadSettingsSkipNothing(t *testing.T) {
 		want    string
 	}{
 		{"unreadable", nil, errors.New("cannot read"), "cannot read"},
-		{"unknown check", []string{"b", "bruno"}, nil, project.ConfigFile + `: doctor.skip: unknown check "bruno"` + use},
-		{"project settings itself", []string{"project settings"}, nil, project.ConfigFile + `: doctor.skip: unknown check "project settings"` + use},
+		{"unknown check", []string{"b", "bruno"}, nil, project.ConfigFile + `: Doctor.Skip: unknown check "bruno"` + use},
+		{"project settings itself", []string{"project settings"}, nil, project.ConfigFile + `: Doctor.Skip: unknown check "project settings"` + use},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -84,7 +85,7 @@ func TestRunAll_BadSettingsSkipNothing(t *testing.T) {
 
 func TestChecks_Order(t *testing.T) {
 	var got []string
-	for _, c := range Checks(project.Config{}, nil) {
+	for _, c := range Checks(config.Config{}, nil) {
 		got = append(got, c.Name)
 	}
 	want := []string{"agent files", "make targets", "git hooks", "generated code", "database", "toolchain versions", "bruno coverage"}
@@ -95,7 +96,7 @@ func TestChecks_Order(t *testing.T) {
 
 func TestChecks_DatabaseNeedsReadableSettings(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://u:p@localhost/db")
-	checks := Checks(project.Config{}, errors.New("cannot read"))
+	checks := Checks(config.Config{}, errors.New("cannot read"))
 	i := slices.IndexFunc(checks, func(c Check) bool { return c.Name == "database" })
 
 	err := checks[i].Run(context.Background(), t.TempDir())

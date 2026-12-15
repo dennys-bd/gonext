@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	gonext "github.com/dennys-bd/gonext"
@@ -38,43 +41,64 @@ func TestCopy_DatabaseOwnership(t *testing.T) {
 					t.Errorf("%s: want %s skipped, it was written", tt.database, p)
 				}
 			}
-			data, err := os.ReadFile(filepath.Join(dest, "gonext.yaml"))
+			data, err := os.ReadFile(filepath.Join(dest, project.ConfigFile))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := "database: " + tt.database + "\n"; !containsLine(string(data), want) {
-				t.Errorf("gonext.yaml = %q, want a %q line", data, want)
-			}
-			if cfg, err := project.Load(dest); err != nil || cfg.Database != tt.database {
-				t.Errorf("project.Load = %+v, %v; want database %s", cfg, err, tt.database)
+			if want := "\tDatabase: \"" + tt.database + "\",\n"; !strings.Contains(string(data), want) {
+				t.Errorf("%s = %q, want a %q line", project.ConfigFile, data, want)
 			}
 		})
 	}
 }
 
-// TestCopy_ConfigExamplesLoad uncomments the optional keys gonext.yaml
+// TestCopy_ConfigExamplesLoad uncomments the optional fields gonext.go
 // documents, so an example cannot drift from what Load accepts.
 func TestCopy_ConfigExamplesLoad(t *testing.T) {
-	dest := t.TempDir()
-	if err := scaffold.Copy(gonext.Templates, "templates", dest, goldenSlug, scaffold.Options{Database: "postgres"}); err != nil {
-		t.Fatalf("Copy: %v", err)
-	}
-	path := filepath.Join(dest, project.ConfigFile)
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	example := regexp.MustCompile(`(?m)^# (resource:|doctor:|  )`)
-	if err := os.WriteFile(path, example.ReplaceAll(data, []byte("$1")), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	for _, database := range project.Databases {
+		t.Run(database, func(t *testing.T) {
+			dest := t.TempDir()
+			if err := scaffold.Copy(gonext.Templates, "templates", dest, goldenSlug, scaffold.Options{Database: database}); err != nil {
+				t.Fatalf("Copy: %v", err)
+			}
+			path := filepath.Join(dest, project.ConfigFile)
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			example := regexp.MustCompile(`(?m)^\t// (Resource|Doctor): `)
+			writeSettingsModule(t, dest, string(example.ReplaceAll(data, []byte("\t$1: "))))
 
-	cfg, err := project.Load(dest)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+			cfg, err := project.Load(context.Background(), dest)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.Database != database || cfg.Resource.Auth == "" || len(cfg.Doctor.Skip) == 0 {
+				t.Errorf("Load = %+v, want database %s and every optional field set by the examples", cfg, database)
+			}
+		})
 	}
-	if cfg.Resource.Auth == "" || len(cfg.Doctor.Skip) == 0 {
-		t.Errorf("Load = %+v, want every optional key set by the examples", cfg)
+}
+
+// writeSettingsModule writes content as dir's gonext.go, and a go.mod that
+// resolves gonext to this checkout.
+func writeSettingsModule(t *testing.T, dir, content string) {
+	t.Helper()
+	checkout, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gonextMod, err := os.ReadFile(filepath.Join(checkout, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The go command refuses a module older than one it requires.
+	goLine := regexp.MustCompile(`(?m)^go .+$`).FindString(string(gonextMod))
+	goMod := fmt.Sprintf("module %s\n\n%s\n\nrequire %s v0.0.0\n\nreplace %s => %s\n", goldenSlug, goLine, scaffold.ModulePath, scaffold.ModulePath, checkout)
+	for name, data := range map[string]string{"go.mod": goMod, project.ConfigFile: content} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

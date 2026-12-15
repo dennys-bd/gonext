@@ -14,7 +14,7 @@ import (
 
 const goModFilename = "go.mod"
 
-// Root checks that dir holds a gonext.yaml and returns it as an absolute path.
+// Root checks that dir holds a gonext.go and returns it as an absolute path.
 // It does not search parent directories, and it leaves the file's content to Load.
 func Root(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)

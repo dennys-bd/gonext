@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -8,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/dennys-bd/gonext/internal/generate"
-	"github.com/dennys-bd/gonext/internal/project"
 )
 
 func TestParseResourceCreateArgs(t *testing.T) {
@@ -64,7 +64,7 @@ func TestParseResourceCreateArgs(t *testing.T) {
 			wantErr: "flag --ops needs a value",
 		},
 		{
-			name:    "--auth with an empty value does not fall back to gonext.yaml",
+			name:    "--auth with an empty value does not fall back to gonext.go",
 			args:    []string{"example", "product", "--auth="},
 			wantErr: "flag --auth needs a value",
 		},
@@ -228,35 +228,37 @@ func TestRunResource_EditDispatch(t *testing.T) {
 	}
 }
 
-func TestProjectRoot_RequiresGonextYAML(t *testing.T) {
+func TestProjectRoot_RequiresGonextGo(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/app\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
-	_, _, err := projectRoot()
-	if err == nil || !strings.HasPrefix(err.Error(), "no gonext.yaml in ") {
+	_, _, err := projectRoot(context.Background())
+	if err == nil || !strings.HasPrefix(err.Error(), "no gonext.go in ") {
 		t.Errorf("projectRoot: got %v, want the missing-marker error", err)
 	}
 }
 
 func TestWithDefaultAuth(t *testing.T) {
+	const (
+		header = "package settings\n\nimport \"github.com/dennys-bd/gonext/core/config\"\n\n"
+		broken = "package settings\n\nvar Config = undefined\n"
+	)
 	tests := []struct {
 		name, content, flag, want string
 		wantErr                   bool
 	}{
-		{name: "file fills a missing flag", content: "database: postgres\nresource:\n  auth: mutations\n", want: "mutations"},
-		{name: "no setting keeps today's default", content: "database: postgres\n", want: ""},
-		{name: "flag wins without reading the file", content: "database: [\n", flag: "all", want: "all"},
-		{name: "unreadable file without a flag", content: "database: [\n", wantErr: true},
+		{name: "file fills a missing flag", content: header + "var Config = config.Config{Database: \"postgres\", Resource: config.Resource{Auth: \"mutations\"}}\n", want: "mutations"},
+		{name: "no setting keeps today's default", content: header + "var Config = config.Config{Database: \"postgres\"}\n", want: ""},
+		{name: "flag wins without reading the file", content: broken, flag: "all", want: "all"},
+		{name: "unreadable file without a flag", content: broken, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := t.TempDir()
-			if err := os.WriteFile(filepath.Join(root, project.ConfigFile), []byte(tt.content), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			got, err := withDefaultAuth(root, generate.ResourceSpec{Name: "person", Auth: tt.flag})
+			writeSettingsModule(t, root, tt.content)
+			got, err := withDefaultAuth(context.Background(), root, generate.ResourceSpec{Name: "person", Auth: tt.flag})
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("withDefaultAuth: err = %v, wantErr %v", err, tt.wantErr)
 			}
