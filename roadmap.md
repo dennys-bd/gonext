@@ -155,7 +155,7 @@ Dev-loop is `gonext migrate`, `gonext dev`, `gonext generate migration <domain> 
 
 **What may go in it:** only what the CLI reads and cannot find out from the project itself. A key arrives in the same change as the code that reads it, and an unknown key is an error, so a typo never passes silently.
 
-**Layout:** facts about the project sit at the top level (`database`). A command's preferences sit in a section named after the command (`resource.auth`, `resource.plurals`, `doctor.skip`), and a flag always wins over them.
+**Layout:** facts about the project sit at the top level (`database`). A command's preferences sit in a section named after the command (`resource.auth`, `doctor.skip`), and a flag always wins over them.
 
 **What stays elsewhere:**
 

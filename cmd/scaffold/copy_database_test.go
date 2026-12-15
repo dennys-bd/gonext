@@ -73,7 +73,7 @@ func TestCopy_ConfigExamplesLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.Resource.Auth == "" || len(cfg.Resource.Plurals) == 0 || len(cfg.Doctor.Skip) == 0 {
+	if cfg.Resource.Auth == "" || len(cfg.Doctor.Skip) == 0 {
 		t.Errorf("Load = %+v, want every optional key set by the examples", cfg)
 	}
 }

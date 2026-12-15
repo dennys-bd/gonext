@@ -104,16 +104,18 @@ func resolveOps(opsFlag string, opsSet, isTTY bool, prompt func([]string) ([]str
 	return nil, nil
 }
 
-// withResourceDefaults returns spec with gonext.yaml's settings in the
-// fields no flag set.
-func withResourceDefaults(spec generate.ResourceSpec, cfg project.ResourceConfig) generate.ResourceSpec {
-	if spec.Auth == "" {
-		spec.Auth = cfg.Auth
+// withDefaultAuth returns spec with gonext.yaml's auth policy when no flag
+// set one; a flag leaves the file's content unread.
+func withDefaultAuth(root string, spec generate.ResourceSpec) (generate.ResourceSpec, error) {
+	if spec.Auth != "" {
+		return spec, nil
 	}
-	if spec.Plural == "" {
-		spec.Plural = cfg.Plurals[spec.Name]
+	cfg, err := project.Load(root)
+	if err != nil {
+		return generate.ResourceSpec{}, err
 	}
-	return spec
+	spec.Auth = cfg.Resource.Auth
+	return spec, nil
 }
 
 // runResourceCreate implements `gonext resource create <domain> <name>
@@ -130,13 +132,18 @@ func runResourceCreate(args []string) int {
 		return 1
 	}
 
-	root, cfg, err := projectRoot()
+	root, err := currentRoot()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 1
+	}
+	spec, err := withDefaultAuth(root, ra.spec)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
 
-	result, err := generate.Resource(root, withResourceDefaults(ra.spec, cfg.Resource))
+	result, err := generate.Resource(root, spec)
 	for _, p := range result.Created {
 		fmt.Println("created", p)
 	}
@@ -162,13 +169,17 @@ func runResourceCreate(args []string) int {
 	return 0
 }
 
-// projectRoot returns the generated project's root and its gonext.yaml.
-func projectRoot() (string, project.Config, error) {
+func currentRoot() (string, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return "", project.Config{}, err
+		return "", err
 	}
-	root, err := project.Root(cwd)
+	return project.Root(cwd)
+}
+
+// projectRoot returns the generated project's root and its gonext.yaml.
+func projectRoot() (string, project.Config, error) {
+	root, err := currentRoot()
 	if err != nil {
 		return "", project.Config{}, err
 	}

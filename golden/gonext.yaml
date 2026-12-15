@@ -5,11 +5,9 @@
 # the migrations depend on it, so do not change it.
 database: postgres
 
-# Defaults for `gonext resource create`. A flag wins over them.
+# Default for `gonext resource create`. The --auth flag wins over it.
 # resource:
 #   auth: mutations       # --auth: all (the default), mutations or public
-#   plurals:              # --plural, by resource name, where the derived plural is wrong
-#     person: people
 
 # Checks `gonext doctor` skips, by the name it prints.
 # doctor:

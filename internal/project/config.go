@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 
 	"gopkg.in/yaml.v3"
@@ -24,9 +22,6 @@ var Databases = []string{"postgres", "mysql", "sqlite"}
 // AuthPolicies are the values --auth and resource.auth accept, default first.
 var AuthPolicies = []string{"all", "mutations", "public"}
 
-// SnakeCase matches the names gonext generates code from.
-var SnakeCase = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
-
 // Config is a generated project's gonext.yaml.
 type Config struct {
 	Database string         `yaml:"database"`
@@ -36,8 +31,7 @@ type Config struct {
 
 // ResourceConfig holds the defaults gonext resource create uses for flags not given.
 type ResourceConfig struct {
-	Auth    string            `yaml:"auth"`
-	Plurals map[string]string `yaml:"plurals"`
+	Auth string `yaml:"auth"`
 }
 
 // DoctorConfig holds gonext doctor's preferences.
@@ -74,12 +68,6 @@ func (c Config) validate() error {
 	}
 	if c.Resource.Auth != "" && !slices.Contains(AuthPolicies, c.Resource.Auth) {
 		return fmt.Errorf("resource.auth must be all, mutations or public, got %q", c.Resource.Auth)
-	}
-	for _, name := range slices.Sorted(maps.Keys(c.Resource.Plurals)) {
-		plural := c.Resource.Plurals[name]
-		if !SnakeCase.MatchString(name) || !SnakeCase.MatchString(plural) {
-			return fmt.Errorf("resource.plurals: %q must be snake_case", name+": "+plural)
-		}
 	}
 	return nil
 }

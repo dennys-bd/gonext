@@ -19,10 +19,10 @@ func TestLoad(t *testing.T) {
 		{name: "database only", content: ptr("database: postgres\n"), want: Config{Database: "postgres"}},
 		{
 			name:    "every key",
-			content: ptr("database: sqlite\nresource:\n  auth: mutations\n  plurals:\n    pessoa: pessoas\ndoctor:\n  skip: [bruno coverage]\n"),
+			content: ptr("database: sqlite\nresource:\n  auth: mutations\ndoctor:\n  skip: [bruno coverage]\n"),
 			want: Config{
 				Database: "sqlite",
-				Resource: ResourceConfig{Auth: "mutations", Plurals: map[string]string{"pessoa": "pessoas"}},
+				Resource: ResourceConfig{Auth: "mutations"},
 				Doctor:   DoctorConfig{Skip: []string{"bruno coverage"}},
 			},
 		},
@@ -33,8 +33,6 @@ func TestLoad(t *testing.T) {
 		{name: "empty file", content: ptr(""), wantErr: databaseErr},
 		{name: "only comments", content: ptr("# nothing here\n"), wantErr: databaseErr},
 		{name: "bad auth", content: ptr("database: postgres\nresource:\n  auth: owner\n"), wantErr: `gonext.yaml: resource.auth must be all, mutations or public, got "owner"`},
-		{name: "bad plural key", content: ptr("database: postgres\nresource:\n  plurals:\n    Pessoa: pessoas\n"), wantErr: `gonext.yaml: resource.plurals: "Pessoa: pessoas" must be snake_case`},
-		{name: "bad plural value", content: ptr("database: postgres\nresource:\n  plurals:\n    pessoa: Pessoas\n"), wantErr: `gonext.yaml: resource.plurals: "pessoa: Pessoas" must be snake_case`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -65,6 +63,7 @@ func TestLoad(t *testing.T) {
 func TestLoad_RejectsUnknownKeys(t *testing.T) {
 	tests := []struct{ name, content, want string }{
 		{"top level", "database: sqlite\nresorce:\n", "line 2: field resorce not found"},
+		{"plurals", "database: sqlite\nresource:\n  plurals:\n    person: people\n", "line 3: field plurals not found"},
 		{"inside a section", "database: sqlite\nresource:\n  atuh: all\n", "line 3: field atuh not found"},
 	}
 	for _, tt := range tests {

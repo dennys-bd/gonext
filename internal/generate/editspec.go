@@ -54,7 +54,7 @@ type ForeignKey struct {
 	Cascade      bool
 }
 
-var sqlNameRE = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+var snakeCaseRE = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 var errNoEditOps = errors.New("resource edit needs at least one operation")
 
@@ -140,19 +140,19 @@ func parseSchemaFlag(spec ResourceEditSpec, flag, value string, bad badValue) (R
 		}
 	case "check":
 		name, expr, ok := strings.Cut(value, "=")
-		if !ok || !sqlNameRE.MatchString(name) || strings.TrimSpace(expr) == "" {
+		if !ok || !snakeCaseRE.MatchString(name) || strings.TrimSpace(expr) == "" {
 			return bad("use name=<sql expr> with a snake_case name")
 		}
 		spec.Check = append(spec.Check, NamedExpr{Name: name, Expr: expr})
 	case "references":
 		field, target, ok := strings.Cut(value, "=")
 		table, mode, hasMode := strings.Cut(target, ":")
-		if !ok || field == "" || !sqlNameRE.MatchString(table) || (hasMode && mode != "cascade") {
+		if !ok || field == "" || !snakeCaseRE.MatchString(table) || (hasMode && mode != "cascade") {
 			return bad("use field=table[:cascade]")
 		}
 		spec.References = append(spec.References, ForeignKey{Field: field, Table: table, Cascade: hasMode})
 	case "drop-index", "drop-constraint":
-		if !sqlNameRE.MatchString(value) {
+		if !snakeCaseRE.MatchString(value) {
 			return bad("use a snake_case name")
 		}
 		if flag == "drop-index" {

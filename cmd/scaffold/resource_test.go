@@ -240,23 +240,28 @@ func TestProjectRoot_RequiresGonextYAML(t *testing.T) {
 	}
 }
 
-func TestWithResourceDefaults(t *testing.T) {
-	cfg := project.ResourceConfig{Auth: "mutations", Plurals: map[string]string{"pessoa": "pessoas"}}
+func TestWithDefaultAuth(t *testing.T) {
 	tests := []struct {
-		name string
-		spec generate.ResourceSpec
-		cfg  project.ResourceConfig
-		want generate.ResourceSpec
+		name, content, flag, want string
+		wantErr                   bool
 	}{
-		{"file fills what no flag set", generate.ResourceSpec{Name: "pessoa"}, cfg, generate.ResourceSpec{Name: "pessoa", Auth: "mutations", Plural: "pessoas"}},
-		{"flags win", generate.ResourceSpec{Name: "pessoa", Auth: "all", Plural: "povo"}, cfg, generate.ResourceSpec{Name: "pessoa", Auth: "all", Plural: "povo"}},
-		{"name with no entry keeps the derived plural", generate.ResourceSpec{Name: "product"}, cfg, generate.ResourceSpec{Name: "product", Auth: "mutations"}},
-		{"no settings", generate.ResourceSpec{Name: "product"}, project.ResourceConfig{}, generate.ResourceSpec{Name: "product"}},
+		{name: "file fills a missing flag", content: "database: postgres\nresource:\n  auth: mutations\n", want: "mutations"},
+		{name: "no setting keeps today's default", content: "database: postgres\n", want: ""},
+		{name: "flag wins without reading the file", content: "database: [\n", flag: "all", want: "all"},
+		{name: "unreadable file without a flag", content: "database: [\n", wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := withResourceDefaults(tt.spec, tt.cfg); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("withResourceDefaults = %+v, want %+v", got, tt.want)
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, project.ConfigFile), []byte(tt.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			got, err := withDefaultAuth(root, generate.ResourceSpec{Name: "person", Auth: tt.flag})
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("withDefaultAuth: err = %v, wantErr %v", err, tt.wantErr)
+			}
+			if !tt.wantErr && (got.Auth != tt.want || got.Name != "person") {
+				t.Errorf("withDefaultAuth = %+v, want auth %q", got, tt.want)
 			}
 		})
 	}

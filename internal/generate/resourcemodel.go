@@ -130,7 +130,7 @@ func parseFields(tokens []string) ([]resourceField, error) {
 		if !ok || name == "" || typ == "" {
 			return nil, fmt.Errorf("invalid field %q: use name:type", tok)
 		}
-		if !project.SnakeCase.MatchString(name) {
+		if !snakeCaseRE.MatchString(name) {
 			return nil, fmt.Errorf("invalid field name %q: use snake_case", name)
 		}
 		if slices.Contains(implicitFields, name) {
@@ -216,7 +216,7 @@ func securedOps(policy string, ops []string) (opSet, error) {
 }
 
 func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error) {
-	if !project.SnakeCase.MatchString(spec.Name) {
+	if !snakeCaseRE.MatchString(spec.Name) {
 		return resourceModel{}, fmt.Errorf("invalid resource name %q: use snake_case", spec.Name)
 	}
 	fields, err := parseFields(spec.Fields)
@@ -233,7 +233,7 @@ func buildResourceModel(module string, spec ResourceSpec) (resourceModel, error)
 	plural := spec.Plural
 	if plural == "" {
 		plural = pluralize(spec.Name)
-	} else if !project.SnakeCase.MatchString(plural) {
+	} else if !snakeCaseRE.MatchString(plural) {
 		return resourceModel{}, fmt.Errorf("invalid plural %q: use snake_case", plural)
 	}
 	ops, err := parseOps(spec.Ops)
